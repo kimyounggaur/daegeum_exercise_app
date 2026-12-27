@@ -1,0 +1,3321 @@
+대금 양손 3D 2단계 만들기 묶음. "===== 경로 =====" 줄로 파일을 나눈다. 1단계 묶음(daegeum-stage1-build.txt)이 먼저 있어야 한다.
+
+===== s2/README_stage2.txt =====
+대금 양손 3D 2단계(손 모양 14개, 30음) 다시 만들기 (2026-12-26)
+
+먼저 1단계 묶음(daegeum-stage1-build.txt)을 풀어 work/, s1/, node/를 되살린다. 2단계는 s2/에서 한다. 1단계의 자세(work/f1_L_r2.json, f1_R_s3.json)와 s1/fine_*.npz, crease_*.npy, tex4, tex2, daegeum*.npz를 그대로 쓴다.
+좌표(관 틀, mm): 원점 = 취구 가운데(관 축 위), +x 관 끝, +y 지공, +z 연주자 쪽.
+손 모양 이름: 세 글자 = 검지, 중지, 약지. 1 막음, 0 뗌, h 반막음. L 왼손, R 오른손.
+
+1. python3 solve.py          떼는 각(LIFT_MM, 기본 12)과 반막음(HALF_SIDE 1 = 머리 쪽을 덮음, -1 = 관 끝 쪽)을 풀어 poses.json에 적는다. 강사 답에 따라 환경변수만 바꾼다
+2. python3 build_shapes.py   고해상도 손 14개 -> fine/ (1분). 배임(111)은 1단계 손과 0.0014mm 안에서 같다
+3. python3 check14.py        막힘, 열림, 파고듦, 손가락 사이, 두 손 사이(49짝) -> check14.json.  python3 motion.py 모양이 바뀌는 중간
+4. python3 glbrig.py         뼈대 있는 손 GLB 둘(4K).  python3 verify_rig.py 파일들, python3 reopen2.py 파일(블렌더)
+5. python3 glbnote.py        30음 GLB와 대금만 담은 GLB.  python3 verify_notes.py 30개 파일이 안공표와 같은지 다시 잼
+6. python3 app.py; node ../node/app.mjs out/app_raw.glb out/Daegeum_Hands_App.glb   웹앱용(meshopt, WebP). 검사: tapp/run.mjs(정점 꺼내기), verify_app.py(손 모양 14개), verify_app30.py(30음), tapp/fade.mjs(사양.md의 코드)
+   texw/의 WebP 그림은 s1/tex4를 2048px(대나무 4096x512)로 줄여 품질 88~92로 저장한 것이다. orm은 s1/tex2에서 품질 80
+7. PNG: python3 draw.py d6 player,front,top 600 12 111-111,11h-111,...  작은 그림으로 달라지는 자리를 찾고(boxes.py -> boxes.json), python3 final.py player,front,top 이 그 상자만 3000px, 48샘플로 그린다(CPU 2개로 75분쯤). 배임 전체 그림은 s1/png/final_*.png
+   python3 masks.py player,front,top   손이 덮은 자리(12분쯤).  python3 fade.py player,front,top   아래팔이 흐려지는 정도(2분)
+   python3 edgecheck.py 시점   끼운 상자의 가장자리에 턱이 없는지 본다
+   python3 layers.py 시점   조각 그림 15장씩.  python3 export.py 시점   30음 PNG, 화면용 webp, 한눈에 보기
+8. 화면: python3 page_data.py; bash topage.sh   (site/data/daegeum.glb.txt, site/js/shapes.js, size.js)
+9. python3 spec.py   사양.md와 대금_30음.json.  python3 pack.py glb png   보낼 묶음
+
+메모리 8GB에서 final.py는 3.8GB를 쓴다. layers.py와 함께 돌릴 수는 있지만 다른 큰 일은 겹치지 않는다.
+
+===== s2/poses.json =====
+{
+ "lift_mm": 12.0,
+ "half_side": "head",
+ "deg": {
+  "L": {
+   "index": [
+    5.49,
+    34.314,
+    8.579
+   ],
+   "middle": [
+    7.398,
+    13.974,
+    3.288
+   ],
+   "ring": [
+    13.865,
+    1.664,
+    1.386
+   ]
+  },
+  "R": {
+   "index": [
+    21.254,
+    2.551,
+    1.063
+   ],
+   "middle": [
+    14.765,
+    1.772,
+    0.738
+   ],
+   "ring": [
+    11.944,
+    1.433,
+    0.597
+   ]
+  }
+ },
+ "half": {
+  "L": [
+   5.531,
+   -2.221
+  ],
+  "R": [
+   5.719,
+   0.381
+  ]
+ }
+}
+
+===== s2/pose_all.json =====
+{
+"L_111": {
+"index-finger-phalanx-proximal": [
+25.3089,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-104.3425,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.5077,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-5.2799,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-86.6852,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-9.8102,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-25.2082,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-18.8337,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-29.9612,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_11h": {
+"index-finger-phalanx-proximal": [
+25.3089,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-104.3425,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.5077,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-5.2799,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-86.6852,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-9.8102,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-27.4292,
+-13.7692,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-18.8337,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-29.9612,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_110": {
+"index-finger-phalanx-proximal": [
+25.3089,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-104.3425,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.5077,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-5.2799,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-86.6852,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-9.8102,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.3432,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-17.1697,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-28.5752,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_101": {
+"index-finger-phalanx-proximal": [
+25.3089,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-104.3425,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.5077,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+2.1181,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-72.7112,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-6.5222,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-25.2082,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-18.8337,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-29.9612,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_100": {
+"index-finger-phalanx-proximal": [
+25.3089,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-104.3425,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.5077,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+2.1181,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-72.7112,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-6.5222,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.3432,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-17.1697,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-28.5752,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_011": {
+"index-finger-phalanx-proximal": [
+30.7989,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-70.0285,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-10.9287,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-5.2799,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-86.6852,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-9.8102,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-25.2082,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-18.8337,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-29.9612,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"L_000": {
+"index-finger-phalanx-proximal": [
+30.7989,
+27.7928,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-70.0285,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-10.9287,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+2.1181,
+-4.6489,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-72.7112,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-6.5222,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.3432,
+-19.3002,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-17.1697,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+-28.5752,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-18.5113,
+-22.4769,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-6.1539,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-5.6061,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-30.9922,
+16.3982,
+18.8584
+],
+"thumb-phalanx-proximal": [
+-19.873,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+-13.1888,
+0.0,
+0.0
+],
+"wrist": [
+51.1182,
+30.9826,
+0.0
+]
+},
+"R_111": {
+"index-finger-phalanx-proximal": [
+-4.0324,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-34.0242,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-20.3285,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-26.5295,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-24.9126,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-22.2863,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-23.5201,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-25.6641,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.2028,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_11h": {
+"index-finger-phalanx-proximal": [
+-4.0324,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-34.0242,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-20.3285,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-26.5295,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-24.9126,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-22.2863,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-23.1391,
+-8.705,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-25.6641,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.2028,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_110": {
+"index-finger-phalanx-proximal": [
+-4.0324,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-34.0242,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-20.3285,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-26.5295,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-24.9126,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-22.2863,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.5761,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-24.2311,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.7998,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_101": {
+"index-finger-phalanx-proximal": [
+-4.0324,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-34.0242,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-20.3285,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-11.7645,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-23.1406,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-21.5483,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-23.5201,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-25.6641,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.2028,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_100": {
+"index-finger-phalanx-proximal": [
+-4.0324,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-34.0242,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-20.3285,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-11.7645,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-23.1406,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-21.5483,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.5761,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-24.2311,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.7998,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_001": {
+"index-finger-phalanx-proximal": [
+17.2216,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-31.4732,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.2655,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-11.7645,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-23.1406,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-21.5483,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-23.5201,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-25.6641,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.2028,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+},
+"R_000": {
+"index-finger-phalanx-proximal": [
+17.2216,
+19.3806,
+0.0
+],
+"index-finger-phalanx-intermediate": [
+-31.4732,
+0.0,
+0.0
+],
+"index-finger-phalanx-distal": [
+-19.2655,
+0.0,
+0.0
+],
+"middle-finger-phalanx-proximal": [
+-11.7645,
+-0.8967,
+0.0
+],
+"middle-finger-phalanx-intermediate": [
+-23.1406,
+0.0,
+0.0
+],
+"middle-finger-phalanx-distal": [
+-21.5483,
+0.0,
+0.0
+],
+"ring-finger-phalanx-proximal": [
+-11.5761,
+-14.424,
+0.0
+],
+"ring-finger-phalanx-intermediate": [
+-24.2311,
+0.0,
+0.0
+],
+"ring-finger-phalanx-distal": [
+0.7998,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-proximal": [
+-3.2803,
+-29.8805,
+0.0
+],
+"pinky-finger-phalanx-intermediate": [
+-56.0287,
+0.0,
+0.0
+],
+"pinky-finger-phalanx-distal": [
+-16.1986,
+0.0,
+0.0
+],
+"thumb-metacarpal": [
+-36.1841,
+15.2768,
+26.4301
+],
+"thumb-phalanx-proximal": [
+-14.7746,
+0.0,
+0.0
+],
+"thumb-phalanx-distal": [
+1.1901,
+0.0,
+0.0
+],
+"wrist": [
+23.5479,
+4.0053,
+0.0
+]
+}
+}
+
+===== s2/notes.json =====
+[
+{
+"no": 1,
+"name": "배임",
+"han": "㑣",
+"pitch": "Bb3",
+"pitch_kr": "B♭3",
+"solfege": "시♭",
+"reg": "저취",
+"L": "111",
+"R": "111"
+},
+{
+"no": 2,
+"name": "배이",
+"han": "侇",
+"pitch": "B3",
+"pitch_kr": "B3",
+"solfege": "시",
+"reg": "저취",
+"L": "111",
+"R": "11h"
+},
+{
+"no": 3,
+"name": "배남",
+"han": "㑲",
+"pitch": "C4",
+"pitch_kr": "C4",
+"solfege": "도",
+"reg": "저취",
+"L": "111",
+"R": "110"
+},
+{
+"no": 4,
+"name": "배무",
+"han": "㒇",
+"pitch": "Db4",
+"pitch_kr": "D♭4",
+"solfege": "레♭",
+"reg": "저취",
+"L": "111",
+"R": "101"
+},
+{
+"no": 5,
+"name": "배응",
+"han": "㒣",
+"pitch": "D4",
+"pitch_kr": "D4",
+"solfege": "레",
+"reg": "저취",
+"L": "111",
+"R": "100"
+},
+{
+"no": 6,
+"name": "황",
+"han": "黃",
+"pitch": "Eb4",
+"pitch_kr": "E♭4",
+"solfege": "미♭",
+"reg": "저취",
+"L": "111",
+"R": "000"
+},
+{
+"no": 7,
+"name": "대",
+"han": "大",
+"pitch": "E4",
+"pitch_kr": "E4",
+"solfege": "미",
+"reg": "저취",
+"L": "11h",
+"R": "000"
+},
+{
+"no": 8,
+"name": "태",
+"han": "太",
+"pitch": "F4",
+"pitch_kr": "F4",
+"solfege": "파",
+"reg": "저취",
+"L": "110",
+"R": "001"
+},
+{
+"no": 9,
+"name": "협",
+"han": "夾",
+"pitch": "Gb4",
+"pitch_kr": "G♭4",
+"solfege": "솔♭",
+"reg": "저취",
+"L": "101",
+"R": "001"
+},
+{
+"no": 10,
+"name": "고",
+"han": "姑",
+"pitch": "G4",
+"pitch_kr": "G4",
+"solfege": "솔",
+"reg": "저취",
+"L": "100",
+"R": "001"
+},
+{
+"no": 11,
+"name": "중",
+"han": "仲",
+"pitch": "Ab4",
+"pitch_kr": "A♭4",
+"solfege": "라♭",
+"reg": "저취",
+"L": "011",
+"R": "001"
+},
+{
+"no": 12,
+"name": "유",
+"han": "蕤",
+"pitch": "A4",
+"pitch_kr": "A4",
+"solfege": "라",
+"reg": "저취",
+"L": "000",
+"R": "000"
+},
+{
+"no": 13,
+"name": "임",
+"han": "林",
+"pitch": "Bb4",
+"pitch_kr": "B♭4",
+"solfege": "시♭",
+"reg": "평취",
+"L": "011",
+"R": "111"
+},
+{
+"no": 14,
+"name": "이",
+"han": "夷",
+"pitch": "B4",
+"pitch_kr": "B4",
+"solfege": "시",
+"reg": "평취",
+"L": "111",
+"R": "11h"
+},
+{
+"no": 15,
+"name": "남",
+"han": "南",
+"pitch": "C5",
+"pitch_kr": "C5",
+"solfege": "도",
+"reg": "평취",
+"L": "111",
+"R": "110"
+},
+{
+"no": 16,
+"name": "무",
+"han": "無",
+"pitch": "Db5",
+"pitch_kr": "D♭5",
+"solfege": "레♭",
+"reg": "평취",
+"L": "111",
+"R": "101"
+},
+{
+"no": 17,
+"name": "응",
+"han": "應",
+"pitch": "D5",
+"pitch_kr": "D5",
+"solfege": "레",
+"reg": "평취",
+"L": "111",
+"R": "100"
+},
+{
+"no": 18,
+"name": "청황",
+"han": "潢",
+"pitch": "Eb5",
+"pitch_kr": "E♭5",
+"solfege": "미♭",
+"reg": "평취",
+"L": "111",
+"R": "000"
+},
+{
+"no": 19,
+"name": "청대",
+"han": "汏",
+"pitch": "E5",
+"pitch_kr": "E5",
+"solfege": "미",
+"reg": "평취",
+"L": "11h",
+"R": "000"
+},
+{
+"no": 20,
+"name": "청태",
+"han": "汰",
+"pitch": "F5",
+"pitch_kr": "F5",
+"solfege": "파",
+"reg": "평취",
+"L": "110",
+"R": "000"
+},
+{
+"no": 21,
+"name": "청협",
+"han": "浹",
+"pitch": "Gb5",
+"pitch_kr": "G♭5",
+"solfege": "솔♭",
+"reg": "평취",
+"L": "101",
+"R": "000"
+},
+{
+"no": 22,
+"name": "청고",
+"han": "㴌",
+"pitch": "G5",
+"pitch_kr": "G5",
+"solfege": "솔",
+"reg": "평취",
+"L": "100",
+"R": "001"
+},
+{
+"no": 23,
+"name": "청중",
+"han": "㳞",
+"pitch": "Ab5",
+"pitch_kr": "A♭5",
+"solfege": "라♭",
+"reg": "평취",
+"L": "000",
+"R": "001"
+},
+{
+"no": 24,
+"name": "청유",
+"han": "㶋",
+"pitch": "A5",
+"pitch_kr": "A5",
+"solfege": "라",
+"reg": "평취",
+"L": "011",
+"R": "100"
+},
+{
+"no": 25,
+"name": "청임",
+"han": "淋",
+"pitch": "Bb5",
+"pitch_kr": "B♭5",
+"solfege": "시♭",
+"reg": "역취",
+"L": "011",
+"R": "101"
+},
+{
+"no": 26,
+"name": "청이",
+"han": "洟",
+"pitch": "B5",
+"pitch_kr": "B5",
+"solfege": "시",
+"reg": "역취",
+"L": "111",
+"R": "001"
+},
+{
+"no": 27,
+"name": "청남",
+"han": "湳",
+"pitch": "C6",
+"pitch_kr": "C6",
+"solfege": "도",
+"reg": "역취",
+"L": "110",
+"R": "001"
+},
+{
+"no": 28,
+"name": "청무",
+"han": "潕",
+"pitch": "Db6",
+"pitch_kr": "D♭6",
+"solfege": "레♭",
+"reg": "역취",
+"L": "100",
+"R": "001"
+},
+{
+"no": 29,
+"name": "청응",
+"han": "㶐",
+"pitch": "D6",
+"pitch_kr": "D6",
+"solfege": "레",
+"reg": "역취",
+"L": "100",
+"R": "111"
+},
+{
+"no": 30,
+"name": "중청황",
+"han": "㶂",
+"pitch": "Eb6",
+"pitch_kr": "E♭6",
+"solfege": "미♭",
+"reg": "역취",
+"L": "000",
+"R": "111"
+}
+]
+
+===== s2/boxes.json =====
+{
+"player_L_11h": [
+675,
+540,
+1615,
+1010
+],
+"player_L_110": [
+720,
+535,
+1790,
+980
+],
+"player_L_101": [
+705,
+540,
+1510,
+1075
+],
+"player_L_100": [
+705,
+535,
+1810,
+1075
+],
+"player_L_011": [
+520,
+545,
+1265,
+1120
+],
+"player_L_000": [
+520,
+535,
+1810,
+1120
+],
+"player_R_11h": [
+1735,
+530,
+2530,
+1645
+],
+"player_R_110": [
+1720,
+535,
+2580,
+1620
+],
+"player_R_101": [
+1695,
+445,
+2540,
+1610
+],
+"player_R_100": [
+1695,
+445,
+2585,
+1610
+],
+"player_R_001": [
+1405,
+445,
+2540,
+1610
+],
+"player_R_000": [
+1405,
+445,
+2585,
+1620
+],
+"front_L_11h": [
+1375,
+390,
+2240,
+1270
+],
+"front_L_110": [
+1155,
+405,
+2235,
+1270
+],
+"front_L_101": [
+1425,
+345,
+2255,
+1235
+],
+"front_L_100": [
+1155,
+345,
+2255,
+1270
+],
+"front_L_011": [
+1600,
+380,
+2300,
+1240
+],
+"front_L_000": [
+1155,
+345,
+2310,
+1235
+],
+"front_R_11h": [
+515,
+515,
+1235,
+1295
+],
+"front_R_110": [
+515,
+425,
+1235,
+1290
+],
+"front_R_101": [
+570,
+385,
+1280,
+1265
+],
+"front_R_100": [
+515,
+385,
+1280,
+1270
+],
+"front_R_001": [
+570,
+370,
+1600,
+1255
+],
+"front_R_000": [
+515,
+370,
+1600,
+1260
+],
+"top_L_11h": [
+830,
+765,
+1680,
+1645
+],
+"top_L_110": [
+830,
+725,
+1880,
+1615
+],
+"top_L_101": [
+740,
+725,
+1570,
+1695
+],
+"top_L_100": [
+740,
+725,
+1875,
+1695
+],
+"top_L_011": [
+595,
+815,
+1455,
+1690
+],
+"top_L_000": [
+595,
+725,
+1880,
+1695
+],
+"top_R_11h": [
+1770,
+1340,
+2575,
+2110
+],
+"top_R_110": [
+1745,
+1335,
+2690,
+2115
+],
+"top_R_101": [
+1745,
+1235,
+2560,
+2125
+],
+"top_R_100": [
+1745,
+1235,
+2690,
+2125
+],
+"top_R_001": [
+1490,
+1235,
+2560,
+2125
+],
+"top_R_000": [
+1490,
+1235,
+2690,
+2125
+]
+}
+
+===== s2/check14.json =====
+{
+ "shapes": {
+  "L_111": {
+   "pen": 0.0007896608492892199,
+   "wrap": 0.11374266327954174,
+   "closed": {
+    "1": [
+     1.0,
+     1.0,
+     2.4
+    ],
+    "2": [
+     1.0,
+     1.5,
+     2.4
+    ],
+    "3": [
+     1.0,
+     1.3,
+     2.4
+    ]
+   },
+   "open": {},
+   "fingers": [
+    4.1,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 0.0
+  },
+  "L_11h": {
+   "pen": 0.0014610237855379182,
+   "wrap": 0.11374535721984458,
+   "closed": {
+    "1": [
+     1.0,
+     1.0,
+     2.4
+    ],
+    "2": [
+     1.0,
+     1.5,
+     2.4
+    ]
+   },
+   "half": {
+    "seen": 0.5,
+    "touch": 0.351
+   },
+   "open": {},
+   "fingers": [
+    6.7,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 0.575
+  },
+  "L_110": {
+   "pen": 0.0009959846222535873,
+   "wrap": 0.11373879915834095,
+   "closed": {
+    "1": [
+     1.0,
+     1.0,
+     2.4
+    ],
+    "2": [
+     1.0,
+     1.5,
+     2.4
+    ]
+   },
+   "open": {
+    "3": {
+     "gap": 11.97,
+     "to_hole": 13.8,
+     "cover": 0.0,
+     "any_flesh_within": 13.8
+    }
+   },
+   "fingers": [
+    7.6,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 1.742
+  },
+  "L_101": {
+   "pen": 0.013367076912906839,
+   "wrap": 0.11373879915834095,
+   "closed": {
+    "1": [
+     1.0,
+     1.0,
+     2.4
+    ],
+    "3": [
+     1.0,
+     1.3,
+     2.4
+    ]
+   },
+   "open": {
+    "2": {
+     "gap": 11.98,
+     "to_hole": 12.3,
+     "cover": 0.0,
+     "any_flesh_within": 12.3
+    }
+   },
+   "fingers": [
+    4.2,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 0.915
+  },
+  "L_100": {
+   "pen": 0.013253453907548618,
+   "wrap": 0.11374114020514625,
+   "closed": {
+    "1": [
+     1.0,
+     1.0,
+     2.4
+    ]
+   },
+   "open": {
+    "2": {
+     "gap": 11.98,
+     "to_hole": 12.3,
+     "cover": 0.0,
+     "any_flesh_within": 12.3
+    },
+    "3": {
+     "gap": 11.97,
+     "to_hole": 13.8,
+     "cover": 0.0,
+     "any_flesh_within": 13.8
+    }
+   },
+   "fingers": [
+    7.6,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 1.998
+  },
+  "L_011": {
+   "pen": 0.0007896608492892199,
+   "wrap": 0.11371954216719615,
+   "closed": {
+    "2": [
+     1.0,
+     1.5,
+     2.4
+    ],
+    "3": [
+     1.0,
+     1.3,
+     2.4
+    ]
+   },
+   "open": {
+    "1": {
+     "gap": 11.97,
+     "to_hole": 17.9,
+     "cover": 0.0,
+     "any_flesh_within": 17.9
+    }
+   },
+   "fingers": [
+    4.1,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 1.018
+  },
+  "L_000": {
+   "pen": 0.0007899097402770394,
+   "wrap": 0.11374344225703581,
+   "closed": {},
+   "open": {
+    "1": {
+     "gap": 11.97,
+     "to_hole": 17.9,
+     "cover": 0.0,
+     "any_flesh_within": 17.9
+    },
+    "2": {
+     "gap": 11.98,
+     "to_hole": 12.3,
+     "cover": 0.0,
+     "any_flesh_within": 12.3
+    },
+    "3": {
+     "gap": 11.97,
+     "to_hole": 13.8,
+     "cover": 0.0,
+     "any_flesh_within": 13.8
+    }
+   },
+   "fingers": [
+    7.6,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.98,
+    [
+     "wrist",
+     "y",
+     30.982604184794024
+    ]
+   ],
+   "palm_moved": 2.004
+  },
+  "R_111": {
+   "pen": 0.0002477194220418255,
+   "wrap": 0.0,
+   "closed": {
+    "4": [
+     1.0,
+     1.3,
+     2.5
+    ],
+    "5": [
+     1.0,
+     1.9,
+     2.7
+    ],
+    "6": [
+     1.0,
+     1.0,
+     2.5
+    ]
+   },
+   "open": {},
+   "fingers": [
+    10.9,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 0.0
+  },
+  "R_11h": {
+   "pen": 3.552713678800501e-15,
+   "wrap": 0.0,
+   "closed": {
+    "4": [
+     1.0,
+     1.3,
+     2.5
+    ],
+    "5": [
+     1.0,
+     1.9,
+     2.7
+    ]
+   },
+   "half": {
+    "seen": 0.504,
+    "touch": 0.359
+   },
+   "open": {},
+   "fingers": [
+    12.8,
+    "ring-middle"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 0.646
+  },
+  "R_110": {
+   "pen": 0.0,
+   "wrap": 0.0,
+   "closed": {
+    "4": [
+     1.0,
+     1.3,
+     2.5
+    ],
+    "5": [
+     1.0,
+     1.9,
+     2.7
+    ]
+   },
+   "open": {
+    "6": {
+     "gap": 11.98,
+     "to_hole": 12.2,
+     "cover": 0.0,
+     "any_flesh_within": 12.2
+    }
+   },
+   "fingers": [
+    12.1,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 1.399
+  },
+  "R_101": {
+   "pen": 0.00024784172139291627,
+   "wrap": 0.0,
+   "closed": {
+    "4": [
+     1.0,
+     1.3,
+     2.5
+    ],
+    "6": [
+     1.0,
+     1.0,
+     2.5
+    ]
+   },
+   "open": {
+    "5": {
+     "gap": 11.96,
+     "to_hole": 12.7,
+     "cover": 0.0,
+     "any_flesh_within": 12.7
+    }
+   },
+   "fingers": [
+    10.9,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 2.002
+  },
+  "R_100": {
+   "pen": 0.0,
+   "wrap": 0.0,
+   "closed": {
+    "4": [
+     1.0,
+     1.3,
+     2.5
+    ]
+   },
+   "open": {
+    "5": {
+     "gap": 11.96,
+     "to_hole": 12.7,
+     "cover": 0.0,
+     "any_flesh_within": 12.7
+    },
+    "6": {
+     "gap": 11.98,
+     "to_hole": 12.2,
+     "cover": 0.0,
+     "any_flesh_within": 12.2
+    }
+   },
+   "fingers": [
+    12.2,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 2.776
+  },
+  "R_001": {
+   "pen": 0.00024784172139291627,
+   "wrap": 0.0,
+   "closed": {
+    "6": [
+     1.0,
+     1.0,
+     2.5
+    ]
+   },
+   "open": {
+    "4": {
+     "gap": 11.97,
+     "to_hole": 14.7,
+     "cover": 0.0,
+     "any_flesh_within": 14.7
+    },
+    "5": {
+     "gap": 11.94,
+     "to_hole": 12.7,
+     "cover": 0.0,
+     "any_flesh_within": 12.7
+    }
+   },
+   "fingers": [
+    10.9,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 3.837
+  },
+  "R_000": {
+   "pen": 0.0,
+   "wrap": 0.0,
+   "closed": {},
+   "open": {
+    "4": {
+     "gap": 11.97,
+     "to_hole": 14.7,
+     "cover": 0.0,
+     "any_flesh_within": 14.7
+    },
+    "5": {
+     "gap": 11.94,
+     "to_hole": 12.7,
+     "cover": 0.0,
+     "any_flesh_within": 12.7
+    },
+    "6": {
+     "gap": 11.98,
+     "to_hole": 12.2,
+     "cover": 0.0,
+     "any_flesh_within": 12.2
+    }
+   },
+   "fingers": [
+    12.2,
+    "pinky-ring"
+   ],
+   "limit": [
+    0.0,
+    null
+   ],
+   "palm_moved": 3.934
+  }
+ },
+ "hands": {
+  "min": 20.18,
+  "table": [
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    21.57,
+    21.57
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    21.57,
+    21.57
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.51,
+    20.51
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    21.57,
+    21.57
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.51,
+    20.51
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    21.57,
+    21.57
+   ],
+   [
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.18,
+    20.51,
+    20.51
+   ]
+  ]
+ }
+}
+
+===== s2/poses.py =====
+"""대금 손 모양 14개의 자세. 1 막음, 0 뗌, h 반막음(머리 쪽을 덮고 관 끝 쪽을 엶). 각도는 도, 자리는 관 틀 mm"""
+import sys; sys.path[:0]=['/home/claude/daegeum/s1','/home/claude/daegeum/work']
+from posed import *
+from press2 import Skin, rad
+from view import J
+from dg import HOLE, DIA
+import trimesh
+S2='/home/claude/daegeum/s2/'; os.chdir(S2)
+S=Skin(PX,FALL,FAM); FN=('index','middle','ring'); HANDS=dict(L=(1,2,3),R=(4,5,6)); CODES=('111','11h','110','101','100','011','000','001'); USE=dict(L=('111','11h','110','101','100','011','000'),R=('111','11h','110','101','100','001','000'))
+MIR=dict(L=np.array([-1.,1,1]),R=np.ones(3)); BASE={s:posed(s)[2:4] for s in 'LR'}
+own=lambda f,ks: np.array([(v<N and h.own[v] in [h.id[J(f,k)] for k in ks]) for v in S.first]); OWN={(f,k):own(f,(k,)) for f in ('index','middle','ring','pinky') for k in (1,2,3)}
+def faces(side): F=FALL[:,::-1] if side=='L' else FALL; Fw=S.inv[F]; ok=(Fw[:,0]!=Fw[:,1])&(Fw[:,1]!=Fw[:,2])&(Fw[:,0]!=Fw[:,2]); return Fw[ok],UVX[F][ok]
+def verts(side,q):
+    """합친 정점의 자리(눌리기 전)"""
+    G=BASE[side][1]; X=np.empty((len(PX),3)); X[:N]=ALL(q,G)[0]; T=h.fk(q)[IF]; X[N:]=(PX[N:]@T[:,:3].T+T[:,3])@G[:3,:3].T+G[:3,3]; return (X*MIR[side])[S.first]
+gap=lambda X: np.hypot(X[:,1],X[:,2])-rad(X[:,0])
+def add(q,f,d):
+    q=cp.deepcopy(q)
+    for k,x in zip((1,2,3),d): b=J(f,k); v=list(q.get(b,[0,0,0])); v[0]+=x; q[b]=v
+    return q
+def turn(q,f,side_,base_): q=cp.deepcopy(q); b=J(f,1); v=list(q[b]); v[1]+=side_; v[0]+=base_; q[b]=v; return q
+def cover(X,F,i,n=3000,tol=.05):
+    """지공 넓이에서 살이 덮은 비율: 전체, 머리 쪽 반, 관 끝 쪽 반"""
+    k=np.arange(n)+.5; r=np.sqrt(k/n)*DIA[i]/2; a=np.pi*(1+5**.5)*k; Q=np.c_[r*np.cos(a),r*np.sin(a)]; y=np.sqrt(rad(HOLE[i]+Q[:,0])**2-Q[:,1]**2); m=np.abs(X[F][:,:,0]-HOLE[i]).min(1)<16; t=trimesh.Trimesh(X,F[m],process=False); loc,ray,_=t.ray.intersects_location(np.c_[Q[:,0]+HOLE[i],y-6,Q[:,1]],np.tile([0,1.,0],(n,1)),multiple_hits=False); g=np.full(n,99.); g[ray]=loc[:,1]-y[ray]; c=g<tol; return float(c.mean()),float(c[Q[:,0]<0].mean()),float(c[Q[:,0]>0].mean())
+def hole_dist(X,f,i): P=np.array([HOLE[i],float(rad(HOLE[i])),0.]); k=S.fam==f; return float(np.linalg.norm(X[k]-P,axis=1).min())
+DIR=dict(L=dict(index=(.16,1.,.25),middle=(.45,.85,.2),ring=(1.,.12,.10)),R=dict(index=(1.,.12,.05),middle=(1.,.12,.05),ring=(1.,.12,.05))); LIFT_MM=float(os.environ.get('LIFT_MM','12')); HALF_SIDE=int(os.environ.get('HALF_SIDE','1'))   # HALF_SIDE 1: 머리 쪽을 덮는다, -1: 관 끝 쪽을 덮는다
+def seen(X,F,i,n=2000):
+    """구멍을 바로 위에서 볼 때 살에 가려 보이지 않는 넓이의 비율"""
+    k=np.arange(n)+.5; r=np.sqrt(k/n)*DIA[i]/2; a=np.pi*(1+5**.5)*k; Q=np.c_[r*np.cos(a),r*np.sin(a)]; y=np.sqrt(rad(HOLE[i]+Q[:,0])**2-Q[:,1]**2); m=np.abs(X[F][:,:,0]-HOLE[i]).min(1)<16; t=trimesh.Trimesh(X,F[m],process=False); return float(t.ray.intersects_any(np.c_[Q[:,0]+HOLE[i],y-3,Q[:,1]],np.tile([0,1.,0],(n,1))).mean())
+def lift_deg(s,f,mm=None):
+    """살(가운데, 끝마디)과 관 사이가 mm가 되도록 떼는 각(뿌리, 가운데, 끝마디)"""
+    mm=LIFT_MM if mm is None else mm; q=BASE[s][0]; d=np.array(DIR[s][f]); o=OWN[f,2]|OWN[f,3]; lo,hi=0.,95.
+    for _ in range(18): t=(lo+hi)/2; lo,hi=(t,hi) if gap(verts(s,add(q,f,d*t)))[o].min()<mm else (lo,t)
+    return d*hi
+def depth(s,q,f,holes):
+    """손가락 f의 가운데, 끝마디가 관(구멍 위는 살이 볼록하게 들어가는 몫을 뺀 벽)에 눌리는 깊이 mm"""
+    from press2 import wall
+    o=OWN[f,2]|OWN[f,3]; return -float(wall(verts(s,q)[o],holes)[0].min())
+def half_pose(s,t,deep=None):
+    """약지를 옆으로 t도 돌리고, 눌리는 깊이가 모두 막을 때와 같도록 뿌리 마디를 맞춘다"""
+    q=BASE[s][0]; hs=HANDS[s]; deep=depth(s,q,'ring',hs) if deep is None else deep; lo,hi=-25.,25.
+    for _ in range(16): m=(lo+hi)/2; lo,hi=(m,hi) if depth(s,turn(q,'ring',t,m),'ring',hs)>deep else (lo,m)
+    return turn(q,'ring',t,m),m
+
+===== s2/shape.py =====
+"""손 모양 하나를 고해상도로 만든다: 자세 -> 그물 4배 -> 막은 손가락만 누르기 -> 색 -> 손톱 -> 구멍 둘레 붙이기 -> 감개 비키기. 1단계의 fine, press_attr, nails, seal, wrapfix를 그대로 따른다"""
+from poses import *
+from press2 import press, wall
+from fine import split
+from daegeum import prof, R as Rtube, WRAP, HEAD, XE
+from scipy import sparse as sp
+from scipy.spatial import cKDTree
+from scipy.ndimage import map_coordinates
+import time
+S1='/home/claude/daegeum/s1/'; os.chdir(S2); sm=lambda a,b,v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+TOPO={}
+def edges(F,n):
+    E=np.unique(np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0); a,b=np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]]; return a,b,np.bincount(a,minlength=n)
+def vnormal(X,F):
+    n=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]]); o=np.stack([np.bincount(F.ravel(),np.repeat(n[:,k],3),len(X)) for k in range(3)],1); return o/np.maximum(np.linalg.norm(o,axis=1,keepdims=True),1e-12)
+def nails(X,F,fam,nail,UV,bc=.46,p=2.3,deep=.85):
+    X=X.copy(); N=vnormal(X,F)
+    for f in ('thumb','index','middle','ring','pinky'):
+        k=np.where(nail&(fam==f))[0]; sk=np.where((~nail)&(fam==f))[0]; u,v=UV[k].T; a=2*(u-u.min())/(u.max()-u.min())-1; b=(v.max()-v)/(v.max()-v.min()); e=np.abs(a)**p+(np.maximum(bc-b,0)/bc)**p-1; q=np.clip((e+.10)/.42,0,1); q=q*q*(3-2*q); _,j=cKDTree(X[sk]).query(X[k],k=6); n=N[sk][j].mean(1); n/=np.linalg.norm(n,axis=1,keepdims=True); X[k]-=(deep*q)[:,None]*n
+    return X
+def seal(X,F,hs,half=None,near=1.9,far=4.6,lim=2.2):
+    """half: 반만 막은 구멍. 덮은 쪽 테만 붙인다"""
+    q=np.hypot(X[:,1],X[:,2]); th=np.arctan2(X[:,2],X[:,1]); gp=q-rad(X[:,0]); W=np.zeros(len(X)); VN=vnormal(X,F); inward=(VN[:,1]*X[:,1]+VN[:,2]*X[:,2])/np.maximum(q,1e-9)<.15
+    for i in hs:
+        rho=np.hypot(X[:,0]-HOLE[i],th*rad(X[:,0])); r=DIA[i]/2; w=sm(r+far,r+near,rho)*(rho>r*.9)
+        if i==half: w=w*sm(-.8,-2.6,(X[:,0]-HOLE[i])*HALF_SIDE)
+        W=np.maximum(W,np.where(inward&(gp<lim)&(gp>0),w,0))
+    W*=1-sm(lim*.45,lim,gp); D=W*np.maximum(gp,0); a,b,deg=edges(F,len(X)); full=W>.985; D0=D.copy()
+    for _ in range(14): D=np.where(full,D0,.5*D+.5*np.bincount(a,D[b],len(X))/np.maximum(deg,1)); D=np.minimum(D,np.maximum(gp,0)*(gp<9))
+    u=np.c_[np.zeros(len(X)),X[:,1]/np.maximum(q,1e-9),X[:,2]/np.maximum(q,1e-9)]; return X-D[:,None]*u,D
+def wrapfix(X,F):
+    X=X.copy(); q=np.hypot(X[:,1],X[:,2]); D=np.zeros(len(X))
+    for c,l in WRAP: x0=c-HEAD; t=np.clip((l/2+.9-np.abs(X[:,0]-x0))/.9,0,1); need=prof(X[:,0])+.39*t-q; m=(t>0)&(q<30); D[m]=np.maximum(D[m],need[m])
+    on=(X[:,0]>XE[0])&(X[:,0]<XE[1])&(q<30); hole=np.zeros(len(X),bool)
+    for i in HOLE: hole|=(np.hypot(X[:,0]-HOLE[i],X[:,2])<DIA[i]/2+.6)&(X[:,1]>0)
+    m=on&~hole; D[m]=np.maximum(D[m],Rtube(X[m,0],np.arctan2(X[m,2],X[m,1]))+.004-q[m]); D=np.maximum(D,0); D[(D<.02)&(q-prof(X[:,0])>-.004)]=0; D0=D.copy(); a,b,deg=edges(F,len(X))
+    for _ in range(6): D=np.maximum(D0,.5*D+.5*np.bincount(a,D[b],len(X))/np.maximum(deg,1))
+    D[D<.004]=0; X[:,1]*=1+D/np.maximum(q,1e-9); X[:,2]*=1+D/np.maximum(q,1e-9); return X,D
+def refine(side,q):
+    X=verts(side,q); Fw,UVc=faces(side); at=dict(fam=(S.fam,'first'),along=(ALONG[S.first],'mean'),src=(np.arange(S.n),'first')); return split(X,Fw,UVc,at)
+def make(side,q,closed,half=None):
+    Y,Fw,UVc,at=refine(side,q); n=len(Y); T=Skin.__new__(Skin); T.n=n; T.first=np.arange(n); T.inv=T.first; T.F=Fw; T.fam=at['fam'][0]; E=np.unique(np.sort(np.concatenate([Fw[:,[0,1]],Fw[:,[1,2]],Fw[:,[2,0]]]),1),axis=0); i,j=np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]]; d=np.linalg.norm(Y[i]-Y[j],axis=1); w=1/np.maximum(d,.06); A=sp.csr_matrix((w,(i,j)),shape=(n,n)); T.A=sp.diags(1/np.asarray(A.sum(1)).ravel())@A; T.e=np.bincount(i,d,n)/np.bincount(i,minlength=n); T.E=E
+    H=tuple(closed)+((half,) if half else ()); U,act,info=press(T,Y,1.,H,iters=220); X=Y+U; fam=T.fam.astype(str); UV=np.zeros((n,2)); UV[Fw.ravel()]=UVc.reshape(-1,2)
+    # 색
+    r=np.full(n,99.); amt=np.zeros(n)
+    for f in ('index','middle','ring','pinky','thumb'):
+        k=fam==f; c=k&act
+        if c.sum()<5: continue
+        r[k]=cKDTree(X[c]).query(X[k])[0]; amt[k]=min(1,c.sum()/150)
+    p=np.exp(-(r/2.1)**2)*amt; fl=np.exp(-((r-5.2)/2.6)**2)*amt; cr=np.load(S1+f'crease_{side}.npy'); c=map_coordinates(cr,[UV[:,1]*1024-.5,UV[:,0]*1024-.5],order=1,mode='nearest'); nail=(UV[:,0]<.066)&(UV[:,1]<.32); c[nail]=0; cu=np.where(nail,0,np.exp(-(cKDTree(X[nail]).query(X)[0]/3.4)**2))
+    X=nails(X,Fw,fam,nail,UV); X,Ds=seal(X,Fw,H,half); X,Dw=wrapfix(X,Fw); info.update(sealed=float(Ds.max()),wrapped=float(Dw.max()))
+    return dict(X=X,X0=Y,F=Fw,UV=UVc,fam=fam,along=at['along'][0],act=act,press=p.astype(np.float32),flush=fl.astype(np.float32),crease=c.astype(np.float32),cuticle=cu.astype(np.float32),nail=nail),info
+def pose_of(side,code,deg,half):
+    """모양 이름(세 글자) -> 자세. deg: 떼는 각, half: (옆, 뿌리)"""
+    q=BASE[side][0]
+    for f,c in zip(FN,code):
+        if c=='0': q=add(q,f,deg[side][f])
+        elif c=='h': q=turn(q,f,*half[side])
+    return q
+def holes_of(side,code): hs=HANDS[side]; return [h_ for h_,c in zip(hs,code) if c=='1'],next((h_ for h_,c in zip(hs,code) if c=='h'),None)
+
+===== s2/solve.py =====
+"""떼는 각과 반막음 자세를 풀어 poses.json에 적는다"""
+from shape import *
+deg={s:{f:lift_deg(s,f).round(3).tolist() for f in FN} for s in 'LR'}; half={}
+for s in 'LR':
+    i=HANDS[s][2]; sg=(1 if s=='L' else 1)*HALF_SIDE; lo,hi=3.,9.
+    for k in range(7):
+        t=(lo+hi)/2; q,b=half_pose(s,sg*t); o,info=make(s,q,HANDS[s][:2],i); v=seen(o['X'],o['F'],i); lo,hi=(t,hi) if v>.5 else (lo,t)
+        if abs(v-.5)<.006: break
+    c=cover(o['X'],o['F'],i); half[s]=[round(sg*t,3),round(b,3)]; print(s,'반막음 옆',round(sg*t,2),'뿌리',round(b,2),'위에서 가린 넓이',round(v,3),'살이 닿은 넓이',[round(x,2) for x in c],'다른 구멍',[round(cover(o['X'],o['F'],j)[0],3) for j in HANDS[s][:2]],{k_:round(x,2) for k_,x in info.items()})
+json.dump(dict(lift_mm=LIFT_MM,half_side='head' if HALF_SIDE==1 else 'foot',deg=deg,half=half),open(S2+'poses.json','w'),ensure_ascii=False,indent=1); print(json.dumps(deg))
+
+===== s2/build_shapes.py =====
+"""손 모양 14개를 고해상도로 만들어 fine/에 둔다. python3 build_shapes.py [L_110 R_001 ...]"""
+from shape import *
+P=json.load(open(S2+'poses.json'))
+def one(side,code):
+    q=pose_of(side,code,P['deg'],P['half']); cl,hf=holes_of(side,code); o,info=make(side,q,cl,hf); return q,o,info
+if __name__=='__main__':
+    # sys.argv는 posed가 비워 두므로 환경변수로 고른다
+    pick=os.environ.get('ONLY','').split(); tot=time.time(); Q={}
+    for s in 'LR':
+        B=None
+        for code in USE[s]:
+            q=pose_of(s,code,P['deg'],P['half']); Q[f'{s}_{code}']={k:[round(float(x),4) for x in v] for k,v in q.items()}
+            if pick and f'{s}_{code}' not in pick: continue
+            q,o,info=one(s,code); np.savez(f'fine/{s}_{code}.npz',X=o['X'],press=o['press'],flush=o['flush'],act=o['act'],X0=o['X0'])
+            if code=='111': np.savez(f'fine/{s}_topo.npz',F=o['F'],UV=o['UV'],fam=o['fam'],along=o['along'],crease=o['crease'],cuticle=o['cuticle'],nail=o['nail'])
+            print(s,code,{k:round(x,2) for k,x in info.items()},flush=True)
+    json.dump(Q,open('pose_all.json','w'),indent=0); print(round(time.time()-tot),'s')
+def load(side,code): t=dict(np.load(S2+f'fine/{side}_topo.npz',allow_pickle=True)); t.update(np.load(S2+f'fine/{side}_{code}.npz',allow_pickle=True)); return t
+
+===== s2/check14.py =====
+"""손 모양 14개와 짝 21가지를 고해상도 그물로 다시 잰다"""
+from shape import *
+P=json.load(open('poses.json')); T_={s:dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)) for s in 'LR'}; HM=handmodel.Hand('/home/claude/daegeum/work/dump',arm.SPEC); out={}
+NOTES=json.load(open('notes.json')) if os.path.exists('notes.json') else None
+# 고운 정점이 어느 마디에 드는지: 나누기 전 그물의 소유 뼈를 물려받는다
+_own=np.array([(h.own[v] if v<N else h.id['forearm']) for v in S.first]); OWNF={}
+for s in 'LR':
+    Fw,UVc=faces(s); X=verts(s,BASE[s][0]); OWNF[s]=split(X,Fw,UVc,dict(o=(_own,'first')))[3]['o'][0]
+mid=lambda s,f,ks=(2,3): np.isin(OWNF[s],[h.id[J(f,k)] for k in ks])
+def band(X,F,i,thr=.10,step=.1):
+    r=DIA[i]/2; k=(np.abs(X[F][:,:,0]-HOLE[i]).min(1)<18); m=trimesh.Trimesh(X,F[k],process=False); o=[]
+    for t in np.radians(np.arange(0,360,5)):
+        q=np.arange(r,r+9,step); O=np.c_[HOLE[i]+q*np.cos(t),np.full(len(q),4.),q*np.sin(t)]; loc,ir,_=m.ray.intersects_location(O,np.tile([0,1.,0],(len(O),1)),multiple_hits=False); y=np.full(len(q),99.); y[ir]=loc[:,1]; g=y-np.sqrt(np.maximum(prof(O[:,0])**2-O[:,2]**2,0)); b=np.where(g>thr)[0]; o.append((b[0] if len(b) else len(q))*step)
+    return min(o),float(np.median(o))
+XX={}
+for s in 'LR':
+    F,fam,al=T_[s]['F'],T_[s]['fam'],T_[s]['along']
+    for code in USE[s]:
+        d=np.load(f'fine/{s}_{code}.npz'); X=d['X']; XX[s,code]=X; q=pose_of(s,code,P['deg'],P['half']); cl,hf=holes_of(s,code); r_={}
+        q2=np.hypot(X[:,1],X[:,2]); th=np.arctan2(X[:,2],X[:,1]); on=(X[:,0]>XE[0])&(X[:,0]<XE[1]); dd=np.where(on,q2-Rtube(X[:,0],th),99.); inh=np.zeros(len(X),bool)
+        for i in HOLE: inh|=(np.hypot(X[:,0]-HOLE[i],X[:,2])<DIA[i]/2+.45)&(X[:,1]>0)
+        r_['pen']=float(max(0,-dd[~inh].min())); w=99.
+        for c,l in WRAP: c0=c-HEAD; m=np.abs(X[:,0]-c0)<l/2+.3; w=min(w,float((q2[m]-(prof(X[m,0])+.38)).min()) if m.any() else 99.)
+        r_['wrap']=float(max(0,-w)); r_['closed']={i:(round(cover(X,F,i)[0],4),)+tuple(round(v,1) for v in band(X,F,i)) for i in cl}
+        if hf: r_['half']=dict(seen=round(seen(X,F,hf),3),touch=round(cover(X,F,hf)[0],3))
+        op=[(f,i) for f,i,c in zip(FN,HANDS[s],code) if c=='0']; r_['open']={}
+        for f,i in op:
+            k=mid(s,f); hole=np.array([HOLE[i],float(rad(HOLE[i])),0.]); r_['open'][i]=dict(gap=round(float(dd[k].min()),2),to_hole=round(float(np.linalg.norm(X[k]-hole,axis=1).min()),1),cover=round(cover(X,F,i)[0],3),any_flesh_within=round(float(np.linalg.norm(X-hole,axis=1).min()),1))
+        near=99.; who=''
+        G=('thumb','index','middle','ring','pinky')
+        for a in G:
+            ka=mid(s,a) if a!='thumb' else np.isin(OWNF[s],[h.id['thumb-phalanx-distal']])
+            for b in G:
+                if a!=b: dm=float(cKDTree(X[fam==b]).query(X[ka])[0].min()); near,who=min((near,who),(dm,a+'-'+b))
+        r_['fingers']=(round(near,1),who); e,wh=HM.limit_excess(q); r_['limit']=(round(e,2),wh); r_['palm_moved']=float(np.linalg.norm(X-XX[s,'111'],axis=1)[(fam=='palm')|(fam=='thumb')|(fam=='forearm')|(fam=='pinky')].max().round(3)); out[f'{s}_{code}']=r_; print(s,code,json.dumps(r_,ensure_ascii=False),flush=True)
+D=np.zeros((7,7))
+for a,l in enumerate(USE['L']):
+    k=XX['L',l]; m=k[:,0]>330; t=cKDTree(k[m])
+    for b,r in enumerate(USE['R']): y=XX['R',r]; y=y[y[:,0]<520]; D[a,b]=t.query(y)[0].min()
+print('두 손 사이(왼손 7 × 오른손 7) 최소',D.min().round(1),'최대',D.max().round(1)); print(D.round(1)); json.dump(dict(shapes=out,hands=dict(min=float(D.min().round(2)),table=D.round(2).tolist())),open('check14.json','w'),ensure_ascii=False,indent=1)
+
+===== s2/measure.py =====
+"""재는 도구: 어떤 그물이든 지공을 막았는지, 열렸는지, 관을 파고드는지 잰다. 관 틀 mm"""
+from shape import *
+def band(X,F,i,thr=.10,step=.1):
+    """구멍 테 밖으로 살이 붙은 너비(가장 좁은 곳, 가운데값)"""
+    r=DIA[i]/2; k=(np.abs(X[F][:,:,0]-HOLE[i]).min(1)<18); m=trimesh.Trimesh(X,F[k],process=False); o=[]
+    for t in np.radians(np.arange(0,360,5)):
+        q=np.arange(r,r+9,step); O=np.c_[HOLE[i]+q*np.cos(t),np.full(len(q),4.),q*np.sin(t)]; loc,ir,_=m.ray.intersects_location(O,np.tile([0,1.,0],(len(O),1)),multiple_hits=False); y=np.full(len(q),99.); y[ir]=loc[:,1]; g=y-np.sqrt(np.maximum(prof(O[:,0])**2-O[:,2]**2,0)); b=np.where(g>thr)[0]; o.append((b[0] if len(b) else len(q))*step)
+    return min(o),float(np.median(o))
+def pen(X):
+    """대나무 겉면(골 무늬까지)을 파고든 깊이의 최대"""
+    q=np.hypot(X[:,1],X[:,2]); on=(X[:,0]>XE[0])&(X[:,0]<XE[1]); d=np.where(on,q-Rtube(X[:,0],np.arctan2(X[:,2],X[:,1])),99.); inh=np.zeros(len(X),bool)
+    for i in HOLE: inh|=(np.hypot(X[:,0]-HOLE[i],X[:,2])<DIA[i]/2+.45)&(X[:,1]>0)
+    return float(max(0,-d[~inh].min()))
+def clear(X,i): return float(np.linalg.norm(X-np.array([HOLE[i],float(rad(HOLE[i])),0.]),axis=1).min())
+def judge(s,code,X,F):
+    """손 모양 하나를 잰 값"""
+    o=dict(pen=round(pen(X),3))
+    for i,c in zip(HANDS[s],code): o[i]=dict(닫힘=round(cover(X,F,i)[0],4),너비=tuple(round(v,1) for v in band(X,F,i))) if c=='1' else dict(열림=round(1-seen(X,F,i),3),구멍까지=round(clear(X,i),1)) if c=='0' else dict(위에서=round(seen(X,F,i),3),닿음=round(cover(X,F,i)[0],3))
+    return o
+def good(s,code,o,wide=.9): return all((o[i]['닫힘']>=.9995 and o[i]['너비'][0]>=wide) if c=='1' else o[i]['구멍까지']>=10 if c=='0' else abs(o[i]['위에서']-.5)<=.04 for i,c in zip(HANDS[s],code)) and o['pen']<=.06
+
+===== s2/motion.py =====
+"""손 모양끼리 옮겨 가는 중간(회전은 구면 보간, 고침 모양은 곧은 보간. 웹의 AnimationMixer와 같다)에 관을 파고들거나 손가락이 겹치는지 잰다"""
+from glbrig import *
+from measure import pen
+import itertools
+from scipy.spatial.transform import Slerp
+def slerp(a,b,t):
+    b=np.where((a*b).sum(1,keepdims=True)<0,-b,b); w=np.arccos(np.clip((a*b).sum(1,keepdims=True),-1,1)); s_=np.sin(w); return np.where(s_<1e-6,a*(1-t)+b*t,(np.sin((1-t)*w)*a+np.sin(t*w)*b)/np.maximum(s_,1e-9))
+n=S.n; worst={}
+for s in 'LR':
+    t_=dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)); F=t_['F']; Xb=np.load(f'fine/{s}_111.npz')['X']; Nb=vnormal(Xb,F); J_,W_,_=weights(s); D={m:corrective(s,c,J_,W_,Xb,Nb,F,n)[0] for m,c in MOVES[s].items()}; fam=t_['fam'][:n]; Xb=Xb[:n]; J_,W_=J_[:n],W_[:n]; T0,R0=local(s,BASE[s][0]); I0=np.linalg.inv(joints(s,BASE[s][0])); own_=np.array([(h.own[v] if v<N else IF) for v in S.first]); tip=lambda f: np.isin(own_,[h.id[J(f,k)] for k in (2,3)]) if f!='thumb' else own_==h.id['thumb-phalanx-distal']
+    def state(code): return local(s,pose_of(s,code,P['deg'],P['half']))[1],np.array([1. if (c=='0' and m.endswith('open')) or (c=='h' and m.endswith('half')) else 0. for m in MOVES[s] for c in [code[FN.index(m.split('_')[0])]]])
+    def at(r,w):
+        M=np.zeros((NJ,4,4)); 
+        for j in h.order: L=np.eye(4); L[:3,:3]=Ro.from_quat(r[j]).as_matrix(); L[:3,3]=T0[j]*1000; M[j]=L if PAR[j]<0 else M[PAR[j]]@L
+        A=np.einsum('nk,nkab->nab',W_,(M@I0)[J_])[:,:3]; return apply(A,Xb+sum(x*D[m] for x,m in zip(w,MOVES[s])))
+    st={c:state(c) for c in USE[s]}; best=(0,'');near=(99,'')
+    for a,b in itertools.combinations(USE[s],2):
+        for t in (.08,.16,.25,.35,.5,.65,.8,.92):
+            X=at(slerp(st[a][0],st[b][0],t),st[a][1]*(1-t)+st[b][1]*t); p=pen(X); best=max(best,(round(p,3),f'{a}->{b} {t}'))
+            for f1 in ('index','middle','ring','pinky','thumb'):
+                k=X[tip(f1)]
+                for f2 in ('index','middle','ring','pinky','thumb'):
+                    if f1!=f2: dm=float(cKDTree(X[fam==f2]).query(k[::3])[0].min()); near=min(near,(round(dm,1),f'{a}->{b} {t} {f1}-{f2}'))
+    print(s,'옮겨 가는 중간에 관을 파고든 깊이 최대',best,'손가락 사이 최소',near,flush=True)
+
+===== s2/rig.py =====
+"""뼈대 있는 손의 자료: 관절 행렬, 정점 무게(4개), 손가락마다의 고침 모양(정점과 노멀). 모두 관 틀, mm, 왼손은 실제 자리"""
+from build_shapes import *
+NJ=len(h.names); PAR=h.parent
+MOVES=dict(L=dict(index_open='011',middle_open='101',ring_open='110',ring_half='11h'),R=dict(index_open='011',middle_open='101',ring_open='110',ring_half='11h'))
+MIRR=np.diag([-1.,1,1,1])
+def joints(side,q):
+    """관절의 전역 행렬(NJ,4,4)"""
+    G=BASE[side][1]; T=h.fk(q); M=np.tile(np.eye(4),(NJ,1,1))
+    for j in range(NJ): R,t=T[j][:,:3],T[j][:,3]; M[j,:3,:3]=G[:3,:3]@R@h.axes[j]; M[j,:3,3]=G[:3,:3]@(R@h.at[j]+t)+G[:3,3]
+    return MIRR@M@MIRR if side=='L' else M
+def weights(side):
+    W=np.zeros((len(PX),NJ)); W[:N]=h.W; W[N:,IF]=1.; X=verts(side,BASE[side][0]); Fw,UVc=faces(side); w=split(X,Fw,UVc,dict(w=(W[S.first],'mean')))[3]['w'][0]; k=np.argsort(-w,1,kind='stable')[:,:4]; v=np.take_along_axis(w,k,1); lost=1-v.sum(1); v/=v.sum(1,keepdims=True); return k,v,float(lost.max())
+def blend(side,q,J_,W_):
+    """정점마다 섞은 행렬(n,3,4): 바탕(배임) 자세 -> q"""
+    A=joints(side,q)@np.linalg.inv(joints(side,BASE[side][0])); return np.einsum('nk,nkab->nab',W_,A[J_])[:,:3]
+def apply(M,X): return np.einsum('nab,nb->na',M[:,:,:3],X)+M[:,:,3]
+def unapply(M,X): return np.linalg.solve(M[:,:,:3],(X-M[:,:,3])[:,:,None])[:,:,0]
+def shape_of(side,code):
+    """고해상도 모양. 저장된 것이 없으면 만든다"""
+    f=S2+f'fine/{side}_{code}.npz'
+    if not os.path.exists(f): _,o,_=one(side,code); np.savez(f,X=o['X'],press=o['press'],flush=o['flush'],act=o['act'],X0=o['X0'])
+    return np.load(f)
+def corrective(side,code,J_,W_,Xb,Nb,F,n=None):
+    """code 모양이 정확히 나오도록 뼈대로 움직이기 전에 더할 값(정점, 노멀)"""
+    q=pose_of(side,code,P['deg'],P['half']); M=blend(side,q,J_,W_); Xt=shape_of(side,code)['X']; Nt=vnormal(Xt,F); m=slice(None) if n is None else slice(0,n); D=unapply(M,Xt)[m]-Xb[m]; Nn=np.linalg.solve(M[:,:,:3],Nt[:,:,None])[:,:,0]; Nn/=np.linalg.norm(Nn,axis=1,keepdims=True); return D,Nn[m]-Nb[m]
+if __name__=='__main__':
+    for s in 'LR':
+        t=dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)); F,fam=t['F'],t['fam']; Xb=np.load(f'fine/{s}_111.npz')['X']; Nb=vnormal(Xb,F); J_,W_,lost=weights(s); print(s,'버린 무게 최대',round(lost,4)); D={m:corrective(s,c,J_,W_,Xb,Nb,F) for m,c in MOVES[s].items()}
+        for m,(d,dn) in D.items(): l=np.linalg.norm(d,axis=1); ln=np.linalg.norm(dn,axis=1); print('  ',m,'고침 최대',l.max().round(2),'mm','정점 >0.01mm',(l>.01).sum(),'노멀 >0.01',(ln>.01).sum(),'둘 가운데 하나',((l>.01)|(ln>.01)).sum())
+        for c in USE[s]+(('011',) if s=='R' else ()):
+            q=pose_of(s,c,P['deg'],P['half']); M=blend(s,q,J_,W_); X=Xb.copy(); X0_=apply(M,Xb)
+            for f,ch in zip(FN,c):
+                if ch!='1': X=X+D[f+('_open' if ch=='0' else '_half')][0]
+            Z=apply(M,X); Xt=shape_of(s,c)['X']; e=np.linalg.norm(Z-Xt,axis=1); i=e.argmax(); print('  ',c,'뼈대만',np.linalg.norm(X0_-Xt,axis=1).max().round(2),'고침 더함: 최대',e.max().round(3),fam[i],'99.9%',np.percentile(e,99.9).round(3),'>0.1mm',(e>.1).sum())
+
+===== s2/glbrig.py =====
+"""뼈대 있는 손 GLB(작업용, 4K, 압축 없음): Daegeum_LeftHand.glb, Daegeum_RightHand.glb. 손 모양 7개를 동작(clip)으로 담는다"""
+from rig import *
+import glb
+from glb import GLB, weld, order, smooth_n
+from scipy.spatial.transform import Rotation as Ro
+RHO=glb.RHO; OUT=S2+'out/'; os.makedirs(OUT,exist_ok=True); T4=S1+'tex4/'
+LIC='Hand shape: Meta Momentum Human Rig (MHR), Apache License 2.0, modified. Skin photo base: Microsoft Rocketbox, MIT License, modified. Pose and daegeum fingering shapes: original work. See LICENSES.txt'
+SAY={'111':'모두 막음','11h':'약지 반막음','110':'약지 뗌','101':'중지 뗌','100':'중지·약지 뗌','011':'검지 뗌','001':'검지·중지 뗌','000':'모두 뗌'}
+FJ=[h.id[J(f,k)] for f in FN for k in (1,2,3)]                                       # 움직이는 관절 9개
+def local(side,q):
+    """부모 기준 자리(m)와 회전(x,y,z,w)"""
+    M=joints(side,q); L=np.array([np.linalg.inv(M[PAR[j]])@M[j] if PAR[j]>=0 else M[j] for j in range(NJ)]); return L[:,:3,3]/1000,Ro.from_matrix(L[:,:3,:3]).as_quat()
+def corner(s,n=None):
+    """그림 이음새에서 나눈 정점: 원래 정점 번호, UV, 면. n이 있으면 나누기 전 그물(웹용)"""
+    if n: Fw,uv=faces(s)
+    else: t=np.load(f'fine/{s}_topo.npz',allow_pickle=True); Fw,uv=t['F'],t['UV']
+    c=Fw.ravel(); u=uv.reshape(-1,2); K=np.c_[c,np.round(u*2e5).astype(np.int64)]; _,i,inv=np.unique(K,axis=0,return_index=True,return_inverse=True); F2=inv.reshape(-1,3); o,F2=order(F2,len(i)); return c[i][o],u[i][o],F2
+def handdata(s,coarse=False):
+    t=dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)); b=dict(np.load(f'fine/{s}_111.npz')); F=t['F']; Xb=b['X']; Nb=vnormal(Xb,F); J_,W_,_=weights(s); D={}
+    for m,c in MOVES[s].items():
+        d,dn=corrective(s,c,J_,W_,Xb,Nb,F); z=shape_of(s,c); q=dict(press=z['press'],flush=z['flush'],crease=t['crease'],cuticle=t['cuticle']); D[m]=(d,dn,glb.vcol(q))
+    C=glb.vcol(dict(press=b['press'],flush=b['flush'],crease=t['crease'],cuticle=t['cuticle'])); v,uv,F2=corner(s,S.n if coarse else None); J_=np.where(W_>1e-7,J_,0); W_=np.where(W_>1e-7,W_,0.); W_=W_/W_.sum(1,keepdims=True); return dict(X=Xb[v]/1000,N=Nb[v],uv=uv,C=C[v],J=J_[v],W=W_[v],F=F2,D={m:(d[v]/1000,dn[v],c[v]-C[v]) for m,(d,dn,c) in D.items()},along=t['along'][v],nail=t['nail'][v],v=v)
+def u8weights(W): w=np.round(W*255).astype(int); w[:,0]+=255-w.sum(1); return w.astype(np.uint8)
+def sparse(g,A,i,typ='VEC3',mm=False):
+    """바뀌는 정점만 담는 층"""
+    a=A[i].astype(np.float32); d=dict(componentType=5126,count=len(A),type=typ,sparse=dict(count=int(len(i)),indices=dict(bufferView=g.view(i.astype(np.uint32).tobytes()),componentType=5125),values=dict(bufferView=g.view(a.tobytes()))))
+    if mm: d.update(min=np.minimum(a.min(0),0).tolist(),max=np.maximum(a.max(0),0).tolist())
+    g.j['accessors'].append(d); return len(g.j['accessors'])-1
+def raw(g,a,ct,typ,**k):
+    a=np.ascontiguousarray(a); d=dict(bufferView=g.view(a.tobytes()),componentType=ct,count=len(a),type=typ); d.update(k); g.j['accessors'].append(d); return len(g.j['accessors'])-1
+def skeleton(g,s,prefix):
+    """관절 노드를 만들고 (뿌리, 관절 노드 번호, skin 번호)를 돌려준다"""
+    q0=BASE[s][0]; t,r=local(s,q0); kids=[[k for k in range(NJ) if PAR[k]==j] for j in range(NJ)]; base=len(g.j['nodes']); idx=[base+j for j in range(NJ)]
+    for j in range(NJ): g.node(prefix+h.names[j],translation=[round(float(x),7) for x in t[j]],rotation=[round(float(x),7) for x in r[j]],**(dict(children=[idx[k] for k in kids[j]]) if kids[j] else {}))
+    Mb=joints(s,q0).copy(); Mb[:,:3,3]/=1000; ibm=np.linalg.inv(Mb).transpose(0,2,1).reshape(NJ,16).astype(np.float32); ibm[:,[3,7,11]]=0; ibm[:,15]=1; root=next(j for j in range(NJ) if PAR[j]<0); g.j.setdefault('skins',[]).append(dict(name=prefix+'Skeleton',joints=idx,skeleton=idx[root],inverseBindMatrices=raw(g,ibm,5126,'MAT4'))); return idx[root],idx,len(g.j['skins'])-1
+def handmesh(g,s,name,mat,H,eps=(1e-5,.004,.004)):
+    """본 그물 + 고침 모양 4개"""
+    A=dict(POSITION=g.acc(H['X'].astype(np.float32),5126,'VEC3',mm=True),NORMAL=g.acc(H['N'].astype(np.float32),5126,'VEC3'),TEXCOORD_0=g.acc(H['uv'].astype(np.float32),5126,'VEC2'),COLOR_0=g.acc(np.c_[H['C'],np.ones(len(H['C']))].astype(np.float32),5126,'VEC4'),JOINTS_0=g.acc(H['J'].astype(np.uint8),5121,'VEC4'),WEIGHTS_0=g.acc(H['W'].astype(np.float32),5126,'VEC4')); T=[]
+    for m,(d,dn,dc) in H['D'].items():
+        i=np.where((np.abs(d).max(1)>eps[0])|(np.abs(dn).max(1)>eps[1]))[0]; k=np.where(np.abs(dc).max(1)>eps[2])[0]; t=dict(POSITION=sparse(g,d,i,mm=True),NORMAL=sparse(g,dn,i))
+        if len(k): t['COLOR_0']=sparse(g,np.c_[dc,np.zeros(len(dc))],k,'VEC4')
+        T.append(t)
+    I=H['F'].ravel().astype(np.uint32); p=dict(attributes=A,indices=g.acc(I,5125,'SCALAR',target=34963),material=mat,mode=4,targets=T); g.j['meshes'].append(dict(name=name,primitives=[p],weights=[0.]*len(T),extras=dict(targetNames=list(H['D'])))); return len(g.j['meshes'])-1
+def clip(g,name,parts,extras=None,dur=1.):
+    """parts: [(side, code, 관절 노드 번호, 손 물체 노드 번호)]. 멈춘 자세 하나를 처음과 끝에 둔다"""
+    ch,sp=[],[]; ti=g.__dict__.setdefault('time',None)
+    if ti is None: ti=g.time=raw(g,np.array([0.,dur],np.float32),5126,'SCALAR',min=[0.],max=[dur])
+    cache=g.__dict__.setdefault('poses',{})
+    for s,code,idx,node in parts:
+        if (s,code) not in cache:
+            _,r=local(s,pose_of(s,code,P['deg'],P['half'])); r0=local(s,BASE[s][0])[1]; r=np.where((r*r0).sum(1,keepdims=True)<0,-r,r); w=[1. if (c=='0' and m.endswith('open')) or (c=='h' and m.endswith('half')) else 0. for m in MOVES[s] for c in [code[FN.index(m.split('_')[0])]]]; cache[s,code]=({j:raw(g,np.array([r[j]]*2,np.float32),5126,'VEC4') for j in FJ},raw(g,np.array(w*2,np.float32),5126,'SCALAR'))
+        R,wa=cache[s,code]
+        for j,a in R.items(): sp.append(dict(input=ti,output=a,interpolation='LINEAR')); ch.append(dict(sampler=len(sp)-1,target=dict(node=idx[j],path='rotation')))
+        sp.append(dict(input=ti,output=wa,interpolation='LINEAR')); ch.append(dict(sampler=len(sp)-1,target=dict(node=node,path='weights')))
+    a=dict(name=name,channels=ch,samplers=sp); extras and a.update(extras=extras); g.j.setdefault('animations',[]).append(a)
+def info(**k): return dict(hand_length_mm=174,lift_mm=P['lift_mm'],half_hole='covers the head side, open toward the foot end; 50 % of the hole is visible from above',frame='metres; origin = centre of the mouth hole on the bore axis; +X to the foot end, +Y finger holes, +Z player. The root node is rolled 27 degrees toward the player.',code='1 closed, 0 open, h half; order = index, middle, ring finger',status='stage 2, not yet checked by a daegeum teacher',**k)
+def bore(d,p,n):
+    """관 속과 구멍 벽의 그늘(0~1). 빛이 닿지 않는 속을 어둡게 하는 정점 색"""
+    from ao import Shade
+    a=Shade([(d['V'],np.r_[d['Fo'],d['Fi'],d['Fr']])])(p,n,rays=96,R=62.); return np.repeat(np.clip(a,.05,1)[:,None],3,1)
+def one_hand(s,out):
+    nm='LeftHand' if s=='L' else 'RightHand'; g=GLB('Daegeum hands stage 2 (custom numpy writer)',LIC); c,o,n=g.image(T4+'skin-color.jpg','skin_color'),g.image(T4+'skin-orm.jpg','skin_roughness'),g.image(T4+f'skin-normal-{s}.jpg','skin_normal_'+('left' if s=='L' else 'right')); m=g.mat(name='Skin_'+('Left' if s=='L' else 'Right'),pbrMetallicRoughness=dict(baseColorTexture=dict(index=c),metallicRoughnessTexture=dict(index=o),metallicFactor=0.),normalTexture=dict(index=n),extensions=dict(KHR_materials_specular=dict(specularFactor=.75))); H=handdata(s); root,idx,sk=skeleton(g,s,''); me=handmesh(g,s,nm,m,H); body=g.node(nm,mesh=me,skin=sk); rig_=g.node('Daegeum_'+nm+'_Rig',children=[root],rotation=[math.sin(RHO/2),0.,0.,math.cos(RHO/2)],extras=info(holes={str(k+1+(3 if s=='R' else 0)):FN[k] for k in range(3)}))
+    for code in USE[s]: clip(g,f'{s}_{code}',[(s,code,idx,body)],dict(say=SAY[code],notes=[f"{n_['no']:02d}_{n_['name']}_{n_['pitch']}" for n_ in NOTES if n_[s]==code]))
+    g.j['scenes']=[dict(name='Daegeum_'+nm,nodes=[rig_,body])]; z=g.save(out); print(os.path.basename(out),round(z/1e6,1),'MB 정점',len(H['X']),'면',len(H['F']),'고침 모양',{k:int(((np.abs(v[0]).max(1)>1e-5)|(np.abs(v[1]).max(1)>.004)).sum()) for k,v in H['D'].items()},flush=True)
+import math
+NOTES=json.load(open(S2+'notes.json'))
+if __name__=='__main__': [one_hand(s,OUT+('Daegeum_LeftHand.glb' if s=='L' else 'Daegeum_RightHand.glb')) for s in 'LR']
+
+===== s2/glbnote.py =====
+"""음마다 굳힌 GLB 30개(웹용, 1단계의 01_배임_Bb3_web.glb와 같은 형식)와 대금만 담은 GLB"""
+from glbrig import *
+TX=S1+'tex2/'
+def tube_part(g,small,tex):
+    """대금 다섯 부분. glb.build와 같은 재질과 그물"""
+    T=tex; bo=g.image(T+'bamboo-orm.jpg','bamboo_roughness'); bam=g.mat(name='Bamboo',pbrMetallicRoughness=dict(baseColorTexture=dict(index=g.image(T+'bamboo-color.jpg','bamboo_color')),metallicRoughnessTexture=dict(index=bo),metallicFactor=0.),normalTexture=dict(index=g.image(T+'bamboo-normal.jpg','bamboo_normal')),extensions=dict(KHR_materials_clearcoat=dict(clearcoatFactor=.22,clearcoatRoughnessFactor=.16))); P_=lambda c,r,m=0.: dict(baseColorFactor=[*c,1.],roughnessFactor=r,metallicFactor=m)
+    lac=g.mat(name='Red_Lacquer',pbrMetallicRoughness=P_((.36,.028,.016),.34)); cut=g.mat(name='Bamboo_Cut',pbrMetallicRoughness=P_((.56,.33,.15),.62)); thr=g.mat(name='Thread',pbrMetallicRoughness=dict(baseColorTexture=dict(index=g.image(T+'thread-color.jpg','thread_color')),roughnessFactor=.62,metallicFactor=0.),normalTexture=dict(index=g.image(T+'thread-normal.jpg','thread_normal'))) if small else g.mat(name='Thread',pbrMetallicRoughness=P_((.66,.50,.31),.62)); sil=g.mat(name='Cover_Silver',pbrMetallicRoughness=P_((.70,.70,.69),.30,1.)); lea=g.mat(name='Strap_Leather',pbrMetallicRoughness=P_((.050,.030,.022),.62)); che=g.mat(name='Cheong_Membrane',alphaMode='BLEND',doubleSided=True,pbrMetallicRoughness=dict(baseColorFactor=[.86,.74,.62,.62],roughnessFactor=.32,metallicFactor=0.))
+    sc=1/1000. if not small else 1/750.; un={} if not small else dict(scale=[.75]*3)
+    def part(V,F,deg,mat,uv=None): Nn=glb.corner_n(V,F,deg); p,n,u,_,F2=weld(V[F].reshape(-1,3),Nn.reshape(-1,3),uv); o,F2=order(F2,len(p)); return g.prim(p[o]*sc,n[o],F2,None if u is None else u[o],None,mat,small,wide=True)
+    d=np.load(S1+('daegeum_web.npz' if small else 'daegeum.npz')); V=d['V']; Nn=glb.corner_n(V,np.r_[d['Fo'],d['Fi'],d['Fr']],38.); prs=[]; a=0
+    for F,m in ((d['Fo'],bam),(d['Fi'],lac),(d['Fr'],cut)):
+        Nc=Nn[a:a+len(F)]; a+=len(F); p,n,u,_,F2=weld(V[F].reshape(-1,3),Nc.reshape(-1,3),glb.uvtube(V,F) if m==bam else None); o,F2=order(F2,len(p)); prs.append(g.prim(p[o]*sc,n[o],F2,None if u is None else np.c_[u[o][:,0],np.minimum(u[o][:,1],1)] if small else u[o],BORE.setdefault(small,bore(d,p[o],n[o])) if m==lac else None,m,small))
+    kids=[g.node('Daegeum_Body',mesh=g.mesh('Daegeum_Body',prs),**un)]+[g.node(nm,mesh=g.mesh(nm,[part(d[v],d[f],deg,m,d['Wuv'].reshape(-1,2) if (v=='Wv' and small) else None)]),**un) for nm,v,f,deg,m in (('Daegeum_Thread_Wraps','Wv','Wf',60.,thr),('Daegeum_Cheong_Cover','Pv','Pf',40.,sil),('Daegeum_Cover_Straps','Sv','Sf',60.,lea),('Daegeum_Cheong','Cv','Cf',60.,che))]
+    return g.node('Daegeum',children=kids,extras=dict(type='Jeongak daegeum',length_mm=779.0,mouth_center_to_end_mm=697.6,hole_center_mm={str(i):HOLE[i] for i in HOLE},hole_diameter_mm={str(i):DIA[i] for i in HOLE}))
+HC={}; BORE={}
+def static(s,code,small=True):
+    """굳힌 손: 정점, 노멀, UV, 색, 면"""
+    k=(s,code,small)
+    if k not in HC:
+        t=dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)); z=shape_of(s,code); X=z['X']; Nn=vnormal(X,t['F']); C=glb.vcol(dict(press=z['press'],flush=z['flush'],crease=t['crease'],cuticle=t['cuticle'])); v,uv,F2=corner(s,S.n if small else None); HC[k]=(X[v],Nn[v],uv,C[v],F2)
+    return HC[k]
+def note(n,out,small=True):
+    tag=f"{n['no']:02d}_{n['name']}_{n['pitch']}"; g=GLB('Daegeum hands stage 2 (custom numpy writer)',LIC); T=TX if small else T4; c,o=g.image(T+'skin-color.jpg','skin_color'),g.image(T+'skin-orm.jpg','skin_roughness'); kids=[]
+    for s,nm in (('L','LeftHand'),('R','RightHand')): m=g.mat(name='Skin_'+nm[:-4],pbrMetallicRoughness=dict(baseColorTexture=dict(index=c),metallicRoughnessTexture=dict(index=o),metallicFactor=0.),normalTexture=dict(index=g.image(T+f'skin-normal-{s}.jpg','skin_normal_'+nm[:-4].lower())),extensions=dict(KHR_materials_specular=dict(specularFactor=.75))); X,Nn,uv,C,F2=static(s,n[s],small); kids.append(g.node(nm,mesh=g.mesh(nm,[g.prim(X*(1/750. if small else 1/1000.),Nn,F2,uv,C,m,small)]),**(dict(scale=[.75]*3) if small else {}),extras=dict(shape=f'{s}_{n[s]}',say=SAY[n[s]])))
+    d=tube_part(g,small,T); w={'1':'closed','0':'open','h':'half'}; root=g.node('Daegeum_Note',children=kids+[d],rotation=[math.sin(RHO/2),0.,0.,math.cos(RHO/2)],extras=info(no=n['no'],note=n['name'],hanja=n['han'],pitch=n['pitch'],solfege_fixed_do=n['solfege'],breath=n['reg'],holes_1_to_6=' '.join(w[c_] for c_ in n['L']+n['R']))); g.j['scenes']=[dict(name=tag,nodes=[root])]; f=out+tag+('_web' if small else '')+'.glb'; return f,g.save(f)
+if __name__=='__main__':
+    os.makedirs(OUT+'notes_glb',exist_ok=True); tot=0
+    for n in NOTES: f,z=note(n,OUT+'notes_glb/'); tot+=z
+    print('30음',round(tot/1e6,1),'MB, 하나',round(z/1e6,2),'MB'); g=GLB('Daegeum hands stage 2 (custom numpy writer)','Daegeum and bamboo textures: original work'); d=tube_part(g,False,T4); r=g.node('Daegeum_Jeongak',children=[d],rotation=[math.sin(RHO/2),0.,0.,math.cos(RHO/2)],extras=dict(frame='metres; origin = centre of the mouth hole on the bore axis; +X to the foot end, +Y finger holes, +Z player. The root node is rolled 27 degrees toward the player.')); g.j['scenes']=[dict(name='Daegeum_Jeongak',nodes=[r])]; print('대금',round(g.save(OUT+'Daegeum_Jeongak.glb')/1e6,1),'MB')
+
+===== s2/app.py =====
+"""웹앱용 한 파일: 두 손(뼈대) + 대금 + 30음 동작. 먼저 압축 전 GLB를 쓰고 node/app.mjs가 줄인다"""
+from glbrig import *
+TW=S2+'texw/'
+def image(g,name,webp=True):
+    data=open(TW+name+'.webp','rb').read(); g.j['images'].append(dict(name=name,mimeType='image/webp',bufferView=g.view(data))); g.j['textures'].append(dict(sampler=0,name=name,extensions=dict(EXT_texture_webp=dict(source=len(g.j['images'])-1)))); g.ext.add('EXT_texture_webp'); g.req.add('EXT_texture_webp'); return len(g.j['textures'])-1
+def dense(g,s,name,mat,H,extra=None):
+    n=len(H['X']); A=dict(POSITION=g.acc(H['X'].astype(np.float32),5126,'VEC3',mm=True),NORMAL=g.acc(H['N'].astype(np.float32),5126,'VEC3'),TEXCOORD_0=g.acc(H['uv'].astype(np.float32),5126,'VEC2'),COLOR_0=g.acc(np.c_[np.round(H['C']*255),np.full(n,255)].astype(np.uint8),5121,'VEC4',True),JOINTS_0=g.acc(H['J'].astype(np.uint8),5121,'VEC4'),WEIGHTS_0=g.acc(H['W'].astype(np.float32),5126,'VEC4')); T=[]
+    for k,a in (extra or {}).items(): A[k]=g.acc(a.astype(np.uint8),5121,'VEC4',True)
+    for m,(d,dn,_) in H['D'].items(): k=(np.abs(d).max(1)<=2e-5); d=np.where(k[:,None],0,d); dn=np.where((np.abs(dn).max(1)<=.012)[:,None],0,dn); T.append(dict(POSITION=g.acc(d.astype(np.float32),5126,'VEC3',mm=True,target=None),NORMAL=g.acc(dn.astype(np.float32),5126,'VEC3',target=None)))
+    I=H['F'].ravel().astype(np.uint16 if n<65535 else np.uint32); p=dict(attributes=A,indices=g.acc(I,5123 if n<65535 else 5125,'SCALAR',target=34963),material=mat,mode=4,targets=T); g.j['meshes'].append(dict(name=name,primitives=[p],weights=[0.]*len(T),extras=dict(targetNames=list(H['D'])))); return len(g.j['meshes'])-1
+def tube(g,M):
+    d=np.load(S1+'daegeum_web.npz'); V=d['V']; kids=[]
+    def add(name,V,F,deg,mat,uv=None):
+        Nn=glb.corner_n(V,F,deg); p,n,u,_,F2=weld(V[F].reshape(-1,3),Nn.reshape(-1,3),uv); o,F2=order(F2,len(p)); A=dict(POSITION=g.acc((p[o]/1000).astype(np.float32),5126,'VEC3',mm=True),NORMAL=g.acc(n[o].astype(np.float32),5126,'VEC3'))
+        if u is not None: A['TEXCOORD_0']=g.acc(u[o].astype(np.float32),5126,'VEC2')
+        if mat=='lacquer': A['COLOR_0']=g.acc(np.c_[np.round(bore(d,p[o],n[o])*255),np.full(len(o),255)].astype(np.uint8),5121,'VEC4',True)
+        g.j['meshes'].append(dict(name=name,primitives=[dict(attributes=A,indices=g.acc(F2.ravel().astype(np.uint16),5123,'SCALAR',target=34963),material=M[mat],mode=4)])); kids.append(g.node(name,mesh=len(g.j['meshes'])-1))
+    add('Daegeum_Outer',V,d['Fo'],60.,'bamboo',glb.uvtube(V,d['Fo'])); add('Daegeum_Inner',V,d['Fi'],40.,'lacquer'); add('Daegeum_Cut',V,d['Fr'],60.,'cut'); add('Daegeum_Wraps',d['Wv'],d['Wf'],60.,'thread',d['Wuv'].reshape(-1,2)); add('Daegeum_Cover',d['Pv'],d['Pf'],40.,'silver'); add('Daegeum_Straps',d['Sv'],d['Sf'],60.,'leather'); add('Daegeum_Cheong',d['Cv'],d['Cf'],60.,'cheong')
+    return g.node('Daegeum',children=kids,extras=dict(type='Jeongak daegeum',length_mm=779.0,hole_center_mm={str(i):HOLE[i] for i in HOLE},hole_diameter_mm={str(i):DIA[i] for i in HOLE}))
+def materials(g):
+    P_=lambda c,r,m=0.: dict(baseColorFactor=[*c,1.],roughnessFactor=r,metallicFactor=m); c,o=image(g,'skin-color'),image(g,'skin-orm'); M={s:g.mat(name='Skin_'+('Left' if s=='L' else 'Right'),pbrMetallicRoughness=dict(baseColorTexture=dict(index=c),metallicRoughnessTexture=dict(index=o),metallicFactor=0.),normalTexture=dict(index=image(g,f'skin-normal-{s}')),extensions=dict(KHR_materials_specular=dict(specularFactor=.75))) for s in 'LR'}
+    M['bamboo']=g.mat(name='Bamboo',pbrMetallicRoughness=dict(baseColorTexture=dict(index=image(g,'bamboo-color')),metallicRoughnessTexture=dict(index=image(g,'bamboo-orm')),metallicFactor=0.),normalTexture=dict(index=image(g,'bamboo-normal')),extensions=dict(KHR_materials_clearcoat=dict(clearcoatFactor=.22,clearcoatRoughnessFactor=.16))); M['thread']=g.mat(name='Thread',pbrMetallicRoughness=dict(baseColorTexture=dict(index=image(g,'thread-color')),roughnessFactor=.62,metallicFactor=0.),normalTexture=dict(index=image(g,'thread-normal')))
+    M['lacquer']=g.mat(name='Red_Lacquer',pbrMetallicRoughness=P_((.36,.028,.016),.34)); M['cut']=g.mat(name='Bamboo_Cut',pbrMetallicRoughness=P_((.56,.33,.15),.62)); M['silver']=g.mat(name='Cover_Silver',pbrMetallicRoughness=P_((.70,.70,.69),.30,1.)); M['leather']=g.mat(name='Strap_Leather',pbrMetallicRoughness=P_((.05,.03,.022),.62)); M['cheong']=g.mat(name='Cheong_Membrane',alphaMode='BLEND',doubleSided=True,pbrMetallicRoughness=dict(baseColorFactor=[.86,.74,.62,.62],roughnessFactor=.32,metallicFactor=0.)); return M
+if __name__=='__main__':
+    g=GLB('Daegeum hands stage 2 (custom numpy writer)',LIC.replace('Pose and','Daegeum, bamboo textures, pose and')); M=materials(g); roots,parts,bodies=[],{},[]
+    for s,nm in (('L','LeftHand'),('R','RightHand')): H=handdata(s,True); r,idx,sk=skeleton(g,s,s+'_'); me=dense(g,s,nm,M[s],H); b=g.node(nm,mesh=me,skin=sk); roots.append(r); parts[s]=(idx,b); bodies.append(b); print(nm,'정점',len(H['X']),'면',len(H['F']))
+    d=tube(g,M); root=g.node('Daegeum_Hands',children=roots+[d],rotation=[math.sin(RHO/2),0.,0.,math.cos(RHO/2)],extras=info())
+    for n in NOTES: clip(g,f"{n['no']:02d}_{n['name']}_{n['pitch']}",[(s,n[s],*parts[s]) for s in 'LR'],dict(note=n['name'],hanja=n['han'],pitch=n['pitch'],solfege_fixed_do=n['solfege'],breath=n['reg'],holes_1_to_6=n['L']+n['R'],left=f"L_{n['L']}",right=f"R_{n['R']}"))
+    for s in 'LR':
+        for c in USE[s]: clip(g,f'{s}_{c}',[(s,c,*parts[s])],dict(say=SAY[c]))
+    g.j['scenes']=[dict(name='Daegeum_Hands',nodes=[root]+bodies)]; z=g.save(OUT+'app_raw.glb'); print('압축 전',round(z/1e6,2),'MB')
+
+===== s2/page_data.py =====
+"""화면용 자료: 뼈대 있는 두 손 + 대금. 그림은 따로 두고, 그늘(_SHADE)과 손가락을 뗄 때 달라지는 그늘(_LIFT*)을 정점에 담는다. 강사 질문에 쓰는 모양(8, 20mm, 반막음 반대쪽, 왼손 새끼 들기)도 넣는다"""
+from app import *
+from ao import Shade
+import shape
+A6=lambda F: F
+def half_other(s):
+    """반대쪽(관 끝 쪽)을 덮는 반막음"""
+    old=shape.HALF_SIDE; shape.HALF_SIDE=-1; i=HANDS[s][2]; lo,hi=3.,9.
+    for k in range(7):
+        t=(lo+hi)/2; q,b=half_pose(s,-t); o,_=make(s,q,HANDS[s][:2],i); v=seen(o['X'],o['F'],i); lo,hi=(t,hi) if v>.5 else (lo,t)
+        if abs(v-.5)<.008: break
+    shape.HALF_SIDE=old; print(s,'반대쪽 반막음 옆',round(-t,2),'뿌리',round(b,2),'가린 넓이',round(v,3)); return q,o
+def pinky_up():
+    q=BASE['L'][0]; o=OWN['pinky',2]|OWN['pinky',3]; lo,hi=0.,40.
+    for _ in range(14): m=(lo+hi)/2; lo,hi=(m,hi) if gap(verts('L',add(q,'pinky',(m,.15*m,.1*m))))[o].min()<9. else (lo,m)
+    q=add(q,'pinky',(hi,.15*hi,.1*hi)); return q,make('L',q,HANDS['L'])[0]
+def delta(s,q,X,F,H,J_,W_,Xb,Nb): M=blend(s,q,J_,W_); Nt=vnormal(X,F); D=unapply(M,X)-Xb; Nn=np.linalg.solve(M[:,:,:3],Nt[:,:,None])[:,:,0]; Nn/=np.linalg.norm(Nn,axis=1,keepdims=True); return D/1000,Nn-Nb
+def smooth_v(a,F,k=2):
+    for _ in range(k): v=np.zeros(len(a)); c=np.zeros(len(a)); [(np.add.at(v,F[:,i],a[F[:,j]]),np.add.at(c,F[:,i],1)) for i in range(3) for j in range(3)]; a=np.where(c>0,v/np.maximum(c,1),a)
+    return a
+if __name__=='__main__':
+    g=GLB('Daegeum hands stage 2, page data (custom numpy writer)',LIC); g.j['materials']=[dict(name=n_) for n_ in ('skin','bamboo','lacquer','cut','thread','silver','leather','cheong')]; MI={m['name']:i for i,m in enumerate(g.j['materials'])}
+    CF={s:faces(s)[0] for s in 'LR'}; mesh_={(s,c):shape_of(s,c)['X'][:S.n] for s in 'LR' for c in ('111','011','101','110')}; d=np.load(S1+'daegeum_web.npz'); inst=[('Daegeum_Outer','bamboo',d['V'],d['Fo'],60.),('Daegeum_Inner','lacquer',d['V'],d['Fi'],40.),('Daegeum_Cut','cut',d['V'],d['Fr'],60.),('Daegeum_Wraps','thread',d['Wv'],d['Wf'],60.),('Daegeum_Cover','silver',d['Pv'],d['Pf'],40.),('Daegeum_Straps','leather',d['Sv'],d['Sf'],60.),('Daegeum_Cheong','cheong',d['Cv'],d['Cf'],60.)]
+    def world_of(l,r): return Shade([(mesh_['L',l],CF['L']),(mesh_['R',r],CF['R'])]+[(V,F) for _,_,V,F,_ in inst[:1]+inst[3:5]])
+    tm=time.time(); SH={('111','111'):world_of('111','111')}; OPEN=('011','101','110')
+    for c in OPEN: SH[c,'111']=world_of(c,'111'); SH['111',c]=world_of('111',c)
+    AO={}
+    for s in 'LR':
+        def bake_(c): X=mesh_[s,c]; return smooth_v(SH[(c,'111') if s=='L' else ('111',c)](X,vnormal(X,CF[s]),rays=96,R=62.),CF[s])
+        a0=bake_('111'); nail=np.load(f'fine/{s}_topo.npz',allow_pickle=True)['nail'][:S.n]; dl=np.stack([bake_(c)-a0 for c in OPEN],1); dl[np.abs(dl)<.015]=0; a1=np.where(nail,np.maximum(a0,.72),a0); AO[s]=(a1,dl); print(s,'그늘',np.median(a1).round(2),'뗄 때 밝아지는 정도 최대',dl.max(0).round(2),round(time.time()-tm),'s',flush=True)
+    roots,man,bodies=[],{},[]; quats={}
+    for s,nm in (('L','LeftHand'),('R','RightHand')):
+        H=handdata(s,True); v=H['v']; t=dict(np.load(f'fine/{s}_topo.npz',allow_pickle=True)); Xb=np.load(f'fine/{s}_111.npz')['X']; Nb=vnormal(Xb,t['F']); J_,W_,_=weights(s); Q={'0':local(s,BASE[s][0])[1]}
+        q,o=half_other(s); D,Dn=delta(s,q,o['X'],t['F'],H,J_,W_,Xb,Nb); H['D']['ring_half_b']=(D[v],Dn[v],0*D[v]); Q['ring_half_b']=local(s,q)[1]
+        if s=='L': q,o=pinky_up(); D,Dn=delta(s,q,o['X'],t['F'],H,J_,W_,Xb,Nb); H['D']['pinky_open']=(D[v],Dn[v],0*D[v]); Q['pinky_open']=local(s,q)[1]
+        Q['ring_half']=local(s,turn(BASE[s][0],'ring',*P['half'][s]))[1]
+        for f in FN:
+            Q[f+'_12']=local(s,add(BASE[s][0],f,P['deg'][s][f]))[1]; Q[f+'_8']=local(s,add(BASE[s][0],f,lift_deg(s,f,8.)))[1]
+            e=np.array((.5,.8,.2) if s=='L' and f!='ring' else DIR[s][f]); lo,hi=0.,95.
+            for _ in range(16): m=(lo+hi)/2; lo,hi=(m,hi) if gap(verts(s,add(BASE[s][0],f,e*m)))[OWN[f,3]].min()<20. else (lo,m)
+            Q[f+'_20']=local(s,add(BASE[s][0],f,e*hi))[1]
+        ff=lambda k: [h.id[J(k.split('_')[0],i)] for i in (1,2,3)]; quats[s]={k:([[round(float(x),5) for x in z[j]] for j in ff(k)] if k!='0' else {f:[[round(float(x),5) for x in z[h.id[J(f,i)]]] for i in (1,2,3)] for f in FN+('pinky',)}) for k,z in Q.items()}
+        a1,dl=AO[s]; ex=dict(_SHADE=np.round(np.clip(np.c_[a1,a1,np.clip(np.maximum(0,ALONG[S.first])/300,0,1),a1][v],0,1)*255),_LIFT=np.round(np.clip(np.c_[dl,0*dl[:,:1]][v]*.5+.5,0,1)*255)); r,idx,sk=skeleton(g,s,s+'_'); me=dense(g,s,nm,MI['skin'],H,ex); bodies.append(g.node(nm,mesh=me,skin=sk)); roots.append(r); print(nm,list(H['D']),round(time.time()-tm),'s',flush=True)
+    kids=[]
+    for name,mat,V,F,deg in inst:
+        Nn=glb.corner_n(V,F,deg); uv0=glb.uvtube(V,F) if mat=='bamboo' else d['Wuv'].reshape(-1,2) if mat=='thread' else None; p,n,u,_,F2=weld(V[F].reshape(-1,3),Nn.reshape(-1,3),uv0); o,F2=order(F2,len(p)); p,n=p[o],n[o]; big=mat in ('bamboo','thread'); a0=SH['111','111'](p,n,rays=96,R=62.) if big else bore(d,p,n)[:,0] if mat=='lacquer' else np.full(len(p),.8); dl=np.zeros((len(p),6))
+        if big:
+            near=(p[:,0]>250)&(p[:,0]<600)
+            for i,c in enumerate(OPEN): dl[near,i]=SH[c,'111'](p[near],n[near],rays=96,R=62.)-a0[near]; dl[near,3+i]=SH['111',c](p[near],n[near],rays=96,R=62.)-a0[near]
+            dl[np.abs(dl)<.02]=0
+        enc=lambda a: np.round(np.clip(np.c_[a,0*a[:,:1]]*.5+.5,0,1)*255); A=dict(POSITION=g.acc((p/1000).astype(np.float32),5126,'VEC3',mm=True),NORMAL=g.acc(n.astype(np.float32),5126,'VEC3'),_SHADE=g.acc(np.round(np.clip(np.c_[a0,a0,0*a0,a0],0,1)*255).astype(np.uint8),5121,'VEC4',True),_LIFTL=g.acc(enc(dl[:,:3]).astype(np.uint8),5121,'VEC4',True),_LIFTR=g.acc(enc(dl[:,3:]).astype(np.uint8),5121,'VEC4',True))
+        A['TEXCOORD_0']=g.acc((u[o] if u is not None else np.zeros((len(p),2))).astype(np.float32),5126,'VEC2'); g.j['meshes'].append(dict(name=name,primitives=[dict(attributes=A,indices=g.acc(F2.ravel().astype(np.uint16),5123,'SCALAR',target=34963),material=MI[mat],mode=4)])); kids.append(g.node(name,mesh=len(g.j['meshes'])-1)); print(name,len(p),round(time.time()-tm),'s',flush=True)
+    rig_=g.node('Daegeum_Rig',children=roots+kids); g.j['scenes']=[dict(name='Daegeum',nodes=[rig_]+bodies)]; z=g.save(OUT+'page_raw.glb'); json.dump(quats,open(OUT+'page_quats.json','w'),separators=(',',':')); print('압축 전',round(z/1e6,2),'MB',round(time.time()-tm),'s')
+
+===== s2/readglb.py =====
+"""GLB를 읽어 동작(clip)을 적용한 정점을 직접 계산한다(만들 때 쓴 코드와 따로 쓴 풀이). 뿌리 회전을 되돌려 관 틀 mm로 돌려준다"""
+import json, struct, numpy as np, math
+CT={5120:('i1',127.),5121:('u1',255.),5122:('<i2',32767.),5123:('<u2',65535.),5125:('<u4',1),5126:('<f4',1)}; NC=dict(SCALAR=1,VEC2=2,VEC3=3,VEC4=4,MAT4=16)
+def quat(q): x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+class File:
+    def __init__(s,f): b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; s.J=json.loads(b[20:20+n]); s.B=b[28+n:]; s.names=[n_.get('name') for n_ in s.J['nodes']]; s.cache={}
+    def view(s,v,t,k,n,off=0): v=s.J['bufferViews'][v]; sz=np.dtype(t).itemsize*k; st=v.get('byteStride',sz); q=np.frombuffer(s.B,np.uint8,count=st*(n-1)+sz,offset=v.get('byteOffset',0)+off); return np.lib.stride_tricks.as_strided(q,(n,sz),(st,1)).copy().view(t).reshape(n,k)
+    def acc(s,i):
+        if i in s.cache: return s.cache[i]
+        a=s.J['accessors'][i]; t,sc=CT[a['componentType']]; k=NC[a['type']]; x=s.view(a['bufferView'],t,k,a['count'],a.get('byteOffset',0)).astype(float) if 'bufferView' in a else np.zeros((a['count'],k))
+        if 'sparse' in a: p=a['sparse']; j=s.view(p['indices']['bufferView'],CT[p['indices']['componentType']][0],1,p['count'],p['indices'].get('byteOffset',0)).ravel().astype(int); x[j]=s.view(p['values']['bufferView'],t,k,p['count'],p['values'].get('byteOffset',0))
+        x=x/sc if a.get('normalized') else x; s.cache[i]=x; return x
+    def pose(s,clip=None,t=0.):
+        """clip 이름, 때 t(초) -> 노드의 부모 기준 값"""
+        L=[dict(t=np.array(n.get('translation',[0,0,0]),float),r=np.array(n.get('rotation',[0,0,0,1]),float),s=np.array(n.get('scale',[1,1,1]),float),w=np.array(n.get('weights',s.J['meshes'][n['mesh']].get('weights',[])) if 'mesh' in n else [],float)) for n in s.J['nodes']]
+        if clip is not None:
+            A=next(a for a in s.J['animations'] if a['name']==clip)
+            for c in A['channels']:
+                sm=A['samplers'][c['sampler']]; T=s.acc(sm['input']).ravel(); V=s.acc(sm['output']); p=c['target']['path']; V=V.reshape(len(T),-1); k=min(max(np.searchsorted(T,t,side='right')-1,0),max(len(T)-2,0)); u=0. if len(T)<2 else np.clip((t-T[k])/(T[k+1]-T[k]),0,1); v=V[k] if len(T)<2 else V[k]*(1-u)+V[k+1]*u; v=v/np.linalg.norm(v) if p=='rotation' else v; L[c['target']['node']][dict(rotation='r',translation='t',scale='s',weights='w')[p]]=v
+        G=[None]*len(L); up={c:i for i,n in enumerate(s.J['nodes']) for c in n.get('children',[])}
+        def g(i):
+            if G[i] is None: M=np.eye(4); M[:3,:3]=quat(L[i]['r'])*L[i]['s']; M[:3,3]=L[i]['t']; G[i]=g(up[i])@M if i in up else M
+            return G[i]
+        return L,[g(i) for i in range(len(L))]
+    def mesh(s,node,clip=None,t=0.,roll=27.):
+        i=s.names.index(node); n=s.J['nodes'][i]; L,G=s.pose(clip,t); Vs,Fs,o=[],[],0
+        for p in s.J['meshes'][n['mesh']]['primitives']:
+            X=s.acc(p['attributes']['POSITION']).copy()
+            for w,tg in zip(L[i]['w'],p.get('targets',[])):
+                if abs(w)>1e-9: X+=w*s.acc(tg['POSITION'])
+            if 'skin' in n:
+                sk=s.J['skins'][n['skin']]; I=s.acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1); M=np.array([G[j]@I[k] for k,j in enumerate(sk['joints'])]); Jn=s.acc(p['attributes']['JOINTS_0']).astype(int); W=s.acc(p['attributes']['WEIGHTS_0']); W=W/W.sum(1,keepdims=True); A=np.einsum('nk,nkab->nab',W,M[Jn]); X=np.einsum('nab,nb->na',A[:,:3,:3],X)+A[:,:3,3]
+            else: X=X@G[i][:3,:3].T+G[i][:3,3]
+            Vs.append(X); F=s.acc(p['indices']).astype(int).reshape(-1,3); Fs.append(F+o); o+=len(X)
+        a=-math.radians(roll); R=np.array([[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]]); return np.vstack(Vs)@R.T*1000,np.vstack(Fs)
+
+===== s2/verify_rig.py =====
+"""손 GLB의 동작마다 모양을 다시 계산해, 따로 만든 고해상도 모양과 견주고 구멍을 잰다"""
+import sys; ARGV=sys.argv[1:]; sys.argv=['x']
+from measure import *; from readglb import File
+for f in ARGV:
+    G=File(f); s='L' if 'Left' in f else 'R'; nm='LeftHand' if s=='L' else 'RightHand'; print(os.path.basename(f),'동작',[a['name'] for a in G.J['animations']])
+    for code in USE[s]:
+        X,F=G.mesh(nm,f'{s}_{code}',.5); Xt=np.load(S2+f'fine/{s}_{code}.npz')['X']; e=cKDTree(Xt).query(X)[0]; o=judge(s,code,X,F); print('  ',code,'합격' if good(s,code,o) else '*** 불합격','따로 만든 모양과 차이 최대',round(float(e.max()),3),'mm |',json.dumps(o,ensure_ascii=False),flush=True)
+
+===== s2/verify_notes.py =====
+"""30음 GLB를 파일에서 다시 읽어, 프로젝트 문서의 안공표와 같은 운지인지 잰다. 안공표는 claude/daegeum-fingering-chart-source.md의 표를 그대로 옮긴 것"""
+CHART='''1 배임 B♭3 저취 ●●●●●●
+2 배이 B3 저취 ●●●●●◐
+3 배남 C4 저취 ●●●●●○
+4 배무 D♭4 저취 ●●●●○●
+5 배응 D4 저취 ●●●●○○
+6 황 E♭4 저취 ●●●○○○
+7 대 E4 저취 ●●◐○○○
+8 태 F4 저취 ●●○○○●
+9 협 G♭4 저취 ●○●○○●
+10 고 G4 저취 ●○○○○●
+11 중 A♭4 저취 ○●●○○●
+12 유 A4 저취 ○○○○○○
+13 임 B♭4 평취 ○●●●●●
+14 이 B4 평취 ●●●●●◐
+15 남 C5 평취 ●●●●●○
+16 무 D♭5 평취 ●●●●○●
+17 응 D5 평취 ●●●●○○
+18 청황 E♭5 평취 ●●●○○○
+19 청대 E5 평취 ●●◐○○○
+20 청태 F5 평취 ●●○○○○
+21 청협 G♭5 평취 ●○●○○○
+22 청고 G5 평취 ●○○○○●
+23 청중 A♭5 평취 ○○○○○●
+24 청유 A5 평취 ○●●●○○
+25 청임 B♭5 역취 ○●●●○●
+26 청이 B5 역취 ●●●○○●
+27 청남 C6 역취 ●●○○○●
+28 청무 D♭6 역취 ●○○○○●
+29 청응 D6 역취 ●○○●●●
+30 중청황 E♭6 역취 ○○○●●●'''
+from measure import *; from readglb import File
+import glob
+if __name__!='__main__': LINES=[]
+else: LINES=CHART.split('\n')
+bad=0; K={'●':'1','○':'0','◐':'h'}; seen_={}; cl=99.; op=99.; hf=[]
+for line in LINES:
+    no,name,pitch,reg,holes=line.split(); code=''.join(K[c] for c in holes); f=glob.glob(S2+f'out/notes_glb/{int(no):02d}_*')[0]; want=f"{int(no):02d}_{name}_{pitch.replace('♭','b')}_web.glb"; G=File(f); ex=next(n['extras'] for n in G.J['nodes'] if n['name']=='Daegeum_Note'); w=dict(closed='1',open='0',half='h'); ok=os.path.basename(f)==want and ''.join(w[x] for x in ex['holes_1_to_6'].split())==code and ex['note']==name and ex['breath']==reg and ex['pitch']==pitch.replace('♭','b'); r=[]
+    for s,nm,c in (('L','LeftHand',code[:3]),('R','RightHand',code[3:])):
+        X,F=G.mesh(nm); key=(s,c,len(X),round(float(X.sum()),1))
+        if key not in seen_: seen_[key]=judge(s,c,X,F)
+        o=seen_[key]; g=good(s,c,o,.8); ok=ok and g
+        for i,ch in zip(HANDS[s],c):
+            if ch=='1': cl=min(cl,o[i]['너비'][0])
+            elif ch=='0': op=min(op,o[i]['구멍까지'])
+            else: hf.append(o[i]['위에서'])
+    bad+=not ok; print(os.path.basename(f),'맞음' if ok else '*** 다름',flush=True) if not ok else None
+if LINES: print('30음 가운데 안공표와 다른 파일',bad,'| 서로 다른 손',len(seen_),'| 막은 구멍 테 밖으로 붙은 너비 최소',cl,'mm | 뗀 구멍에서 살까지 최소',op,'mm | 반막음 가린 넓이',sorted(set(hf)))
+
+===== s2/verify_app.py =====
+"""three.js가 연 웹앱용 GLB의 정점을 다시 잰다"""
+from measure import *
+D=S2+'tapp/'; a=-math.radians(27) if 'math' in globals() else -np.radians(27); R=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
+for s,nm in (('L','LeftHand'),('R','RightHand')):
+    F=np.fromfile(D+f'f_{nm}.bin','<u4').reshape(-1,3).astype(int); K=[(f'{s}_{c}',c) for c in USE[s]]+[('02_배이_B3',{'L':'111','R':'11h'}[s]),('12_유_A4','000')]
+    for clipname,c in K: X=np.fromfile(D+f'v_{clipname}_{nm}.bin','<f4').reshape(-1,3).astype(float)*1000@R.T; Xt=np.load(S2+f'fine/{s}_{c}.npz')['X']; e=cKDTree(Xt).query(X)[0]; o=judge(s,c,X,F); print(nm,clipname,'합격' if good(s,c,o,.8) else '*** 불합격','차이 최대',round(float(e.max()),3),'mm',json.dumps(o,ensure_ascii=False),flush=True)
+
+===== s2/verify_app30.py =====
+"""three.js가 연 앱용 GLB의 30음 동작이 안공표와 같은지 잰다"""
+from verify_notes import CHART,K
+from measure import *
+D=S2+'tapp/'; a=-np.radians(27); R=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]); F={nm:np.fromfile(D+f'f_{nm}.bin','<u4').reshape(-1,3).astype(int) for nm in ('LeftHand','RightHand')}; bad=0; memo={}
+for line in CHART.split('\n'):
+    no,name,pitch,reg,holes=line.split(); code=''.join(K[c] for c in holes); clipname=f"{int(no):02d}_{name}_{pitch.replace('♭','b')}"
+    for s,nm,c in (('L','LeftHand',code[:3]),('R','RightHand',code[3:])):
+        X=np.fromfile(D+f'v_{clipname}_{nm}.bin','<f4').reshape(-1,3).astype(float)*1000@R.T; k=(s,c,round(float(X.sum()),0)); memo.setdefault(k,None); memo[k]=judge(s,c,X,F[nm]) if memo[k] is None else memo[k]; g=good(s,c,memo[k],.8); bad+=not g; print(clipname,nm,'*** 다름',memo[k]) if not g else None
+print('앱용 30음 동작 가운데 안공표와 다른 손',bad,'/ 60, 서로 다른 손',len(memo))
+
+===== s2/reopen2.py =====
+"""손 GLB를 블렌더로 다시 열어 뼈대, 동작 이름, 모양을 확인한다. 동작마다 정점을 꺼내 따로 만든 모양과 견준다"""
+import bpy, sys, numpy as np, math
+from mathutils import Vector
+from scipy.spatial import cKDTree
+f=sys.argv[1]; s='L' if 'Left' in f else 'R' if 'Right' in f else 'A'
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f); O=bpy.data.objects
+print('물체',[(o.name,o.type) for o in O][:14]); print('동작',len(bpy.data.actions),[a.name for a in bpy.data.actions][:6]); print('재질',[m.name for m in bpy.data.materials],'그림',[(i.name,tuple(i.size)) for i in bpy.data.images if i.size[0]])
+arm=next((o for o in O if o.type=='ARMATURE'),None); print('뼈',len(arm.data.bones),[b.name for b in arm.data.bones][:4]); a=-math.radians(27); R=np.array([[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]]); sc=bpy.context.scene
+for o in O:
+    if o.type=='MESH' and o.data.shape_keys: print(o.name,'모양 열쇠',[k.name for k in o.data.shape_keys.key_blocks])
+def use(clip):
+    """블렌더는 뼈대 동작과 모양 열쇠 동작을 한 동작의 두 칸(slot)이나 NLA 줄로 넣는다. 이름이 같은 것을 모두 켠다"""
+    n=0
+    for owner in [arm]+[o.data.shape_keys for o in O if o.type=='MESH' and o.data.shape_keys]:
+        ad=owner.animation_data
+        if not ad: continue
+        ad.action=None
+        for t in ad.nla_tracks: t.mute=(t.name!=clip); n+=t.name==clip
+    sc.frame_set(5); bpy.context.view_layer.update(); return n
+S2='/home/claude/daegeum/s2/'; hands=[('L','LeftHand'),('R','RightHand')] if s=='A' else [(s,'LeftHand' if s=='L' else 'RightHand')]; USE=dict(L=('111','11h','110','101','100','011','000'),R=('111','11h','110','101','100','001','000'))
+for h_,nm in hands:
+    ob=next(o for o in O if o.type=='MESH' and o.name.startswith(nm))
+    for c in USE[h_]:
+        n=use(f'{h_}_{c}'); e=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me=e.to_mesh(); V=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',V); M=np.array(e.matrix_world); V=V.reshape(-1,3)@M[:3,:3].T+M[:3,3]; V=np.c_[V[:,0],V[:,2],-V[:,1]]@R.T*1000; Xt=np.load(S2+f'fine/{h_}_{c}.npz')['X']; d=cKDTree(Xt).query(V)[0]; print(nm,c,'켠 줄',n,'정점',len(V),'차이 최대',round(float(d.max()),3),'mm'); e.to_mesh_clear()
+
+===== s2/reopen3.py =====
+import bpy,sys
+f=sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True)
+try: bpy.ops.import_scene.gltf(filepath=f); print(f.split('/')[-1],'열림. 물체',len(bpy.data.objects),'동작',len(bpy.data.actions),'그림',len([i for i in bpy.data.images if i.size[0]]),'삼각형',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'))
+except Exception as e: print(f.split('/')[-1],'열지 못함:',str(e)[:300])
+
+===== s2/draw.py =====
+"""손 모양 짝을 Cycles로 그린다. python3 draw.py 이름 시점,시점 가로px 샘플 L코드-R코드,L코드-R코드 """
+import sys
+A=sys.argv[1:]; sys.argv=['x']; sys.path[:0]=['/home/claude/daegeum/s1']
+import cyc, bpy, numpy as np, os, time, cv2, math
+S2='/home/claude/daegeum/s2/'
+def data(s,code): t=dict(np.load(S2+f'fine/{s}_topo.npz',allow_pickle=True)); t.update(np.load(S2+f'fine/{s}_{code}.npz',allow_pickle=True)); return t
+def put(o,s,code):
+    """이미 있는 손 물체의 모양과 색만 바꾼다"""
+    d=data(s,code); me=o.data; me.vertices.foreach_set('co',(cyc.W(d['X'])*cyc.S).astype(np.float32).ravel()); me.color_attributes['Col'].data.foreach_set('color',np.c_[cyc.vcol(d),np.ones(len(d['X']))].astype(np.float32).ravel()); me.update()
+def make(s,m=None):
+    d=data(s,'111'); o=cyc.mesh('hand'+s,cyc.W(d['X']),d['F'],d['UV'],(m,) if m else ()); cyc.attr(o,'along',d['along']); cyc.attr(o,'nail',d['nail']); a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[cyc.vcol(d),np.ones(len(d['X']))].astype(np.float32).ravel()); return o
+if __name__=='__main__':
+    name,views,w,spp,pairs=A[0],A[1].split(','),int(A[2]),int(A[3]),[p.split('-') for p in A[4].split(',')]; cyc.reset(); cyc.world(); H={s:make(s,cyc.skin(s)) for s in 'LR'}; T=cyc.tube(); os.makedirs(S2+'png',exist_ok=True)
+    for l,r in pairs:
+        put(H['L'],'L',l); put(H['R'],'R',r)
+        for v in views: cyc.camera(cyc.VIEW[v],w); cyc.render(S2+f'png/{name}_{l}-{r}_{v}.png',spp)
+
+===== s2/close.py =====
+"""아무 자리나 가까이 그린다: python3 close.py 출력 L코드-R코드 az el x,y,z 너비 가로px 샘플 세로비"""
+import sys
+CA=sys.argv[1:]; sys.argv=["x"]; sys.path[:0]=["/home/claude/daegeum/s2","/home/claude/daegeum/s1"]
+from draw import *
+if __name__=='__main__':
+    out,pair,az,el,at,wd,w,spp,ar=CA; l,r=pair.split('-'); cyc.reset(); cyc.world(); H={s:make(s,cyc.skin(s)) for s in 'LR'}; cyc.tube(); put(H['L'],'L',l); put(H['R'],'R',r); cyc.camera(dict(az=float(az),el=float(el),at=tuple(map(float,at.split(','))),dist=700,width=float(wd),ar=float(ar)),int(w)); cyc.render(S2+'png/'+out+'.png',int(spp),fade=False)
+
+===== s2/boxes.py =====
+"""모양마다 배임 그림과 달라지는 자리의 상자(3000px 기준)를 구한다. 작은 그림(600px)끼리 견준다"""
+import cv2, numpy as np, json
+USE=dict(L=('11h','110','101','100','011','000'),R=('11h','110','101','100','001','000')); out={}; TH=2.6
+for v in ('player','front','top'):
+    b=cv2.imread(f'png/d6_111-111_{v}.png',cv2.IMREAD_UNCHANGED).astype(np.float32); pb=np.dstack([b[:,:,:3]*b[:,:,3:]/255,b[:,:,3:]]); H,W=b.shape[:2]; k=3000/W; tot=0
+    for s in 'LR':
+        for c in USE[s]:
+            a=cv2.imread(f"png/d6_{c+'-111' if s=='L' else '111-'+c}_{v}.png",cv2.IMREAD_UNCHANGED).astype(np.float32); pa=np.dstack([a[:,:,:3]*a[:,:,3:]/255,a[:,:,3:]]); d=cv2.GaussianBlur(np.abs(pa-pb).max(2),(0,0),1.2); y,x=np.where(d>TH); m=9; x0,x1,y0,y1=max(0,x.min()-m),min(W,x.max()+m+1),max(0,y.min()-m),min(H,y.max()+m+1); inside=(d>TH); painted=((b[:,:,3]>8)|(a[:,:,3]>8))[y0:y1,x0:x1].sum(); tot+=painted*k*k; out[f'{v}_{s}_{c}']=[int(x0*k),int(y0*k),int(x1*k),int(y1*k)]; print(v,s,c,'상자',out[f'{v}_{s}_{c}'],'달라진 점',int(inside.sum()),'칠한 점(3000px) 백만',round(painted*k*k/1e6,2),'먼 곳의 잡음',round(float(np.percentile(d,50)),3))
+    print(v,'모두',round(tot/1e6,1),'백만 점')
+json.dump(out,open('boxes.json','w'),indent=0)
+
+===== s2/final.py =====
+"""3000px 완성 그림: 배임 그림(1단계)에서 달라지는 상자만 그린다. 대금만 있는 그림도 그린다. python3 final.py 시점,시점"""
+import sys
+VA=sys.argv[1].split(','); sys.argv=['x']; sys.path[:0]=['/home/claude/daegeum/s2']
+from draw import *
+import json
+W=3000; SPP=48; O=S2+'png3k/'; os.makedirs(O,exist_ok=True); BOX=json.load(open(S2+'boxes.json')); USE=dict(L=('11h','110','101','100','011','000'),R=('11h','110','101','100','001','000'))
+if __name__=='__main__':
+    cyc.reset(); cyc.world(); H={s:make(s,cyc.skin(s)) for s in 'LR'}; T=cyc.tube(); r=bpy.context.scene.render
+    for v in VA:
+        cyc.camera(cyc.VIEW[v],W); h_=r.resolution_y
+        if not os.path.exists(O+f'{v}_T.png'):
+            for s in 'LR': H[s].hide_render=True
+            r.use_border=False; t=time.time(); cyc.shoot(O+f'{v}_T.png',SPP); print(v,'대금만',round(time.time()-t),'s',flush=True)
+            for s in 'LR': H[s].hide_render=False
+        for s in 'LR':
+            for c in USE[s]:
+                f=O+f'{v}_{s}_{c}.png'
+                if os.path.exists(f): continue
+                put(H['L'],'L',c if s=='L' else '111'); put(H['R'],'R',c if s=='R' else '111'); x0,y0,x1,y1=BOX[f'{v}_{s}_{c}']; x1=min(x1,W); y1=min(y1,h_); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=(x0+.01)/W; r.border_max_x=(x1+.01)/W; r.border_min_y=(h_-y1+.01)/h_; r.border_max_y=(h_-y0+.01)/h_; t=time.time(); cyc.shoot(f+'.tmp.png',SPP); a=cv2.imread(f+'.tmp.png',cv2.IMREAD_UNCHANGED); os.rename(f+'.tmp.png',f); print(v,s,c,[x0,y0,x1,y1],'크기',a.shape[1],a.shape[0],'바람',x1-x0,y1-y0,round(time.time()-t),'s',flush=True)
+
+===== s2/masks.py =====
+"""손이 덮은 자리(가장자리까지 부드러운 비율)를 3000px로 그린다. 빨강 = 왼손, 초록 = 오른손, 투명도 = 대금까지 모두. python3 masks.py 시점,시점 [가로px]"""
+import sys
+VA=sys.argv[1].split(','); W=int(sys.argv[2]) if len(sys.argv)>2 else 3000; sys.argv=['x']; sys.path[:0]=['/home/claude/daegeum/s2']
+from draw import *
+import json
+O=S2+('masks/' if W==3000 else 'masks_t/'); os.makedirs(O,exist_ok=True); BOX=json.load(open(S2+'boxes.json')); USE=dict(L=('11h','110','101','100','011','000'),R=('11h','110','101','100','001','000'))
+def emit(name,c): m=bpy.data.materials.new(name); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(*c,1); o=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(e.outputs[0],o.inputs[0]); return m
+if __name__=='__main__':
+    sc=cyc.reset(); H=dict(L=make('L',emit('l',(1,0,0))),R=make('R',emit('r',(0,1,0)))); T=cyc.tube(); k=emit('t',(0,0,0)); f_=emit('film',(0,0,0))
+    for o in T:
+        for i in range(len(o.data.materials)): o.data.materials[i]=k
+    c=sc.cycles; c.use_denoising=False; c.use_adaptive_sampling=False; c.max_bounces=0; sc.view_settings.exposure=0; sc.view_settings.view_transform='Raw'; r=sc.render
+    for v in VA:
+        cyc.camera(cyc.VIEW[v],W); h_=r.resolution_y; z=W/3000
+        for s,code in [('L','111')]+[(s,c_) for s in 'LR' for c_ in USE[s]]:
+            f=O+f'{v}_{s}_{code}.png'
+            if os.path.exists(f): continue
+            put(H['L'],'L',code if s=='L' else '111'); put(H['R'],'R',code if s=='R' else '111')
+            if code=='111': r.use_border=False
+            else: x0,y0,x1,y1=[int(q*z) for q in BOX[f'{v}_{s}_{code}']]; x1=min(x1,W); y1=min(y1,h_); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=(x0+.01)/W; r.border_max_x=(x1+.01)/W; r.border_min_y=(h_-y1+.01)/h_; r.border_max_y=(h_-y0+.01)/h_
+            t=time.time(); cyc.shoot(f,24); a=cv2.imread(f,cv2.IMREAD_UNCHANGED); print(v,s,code,a.shape,round(time.time()-t),'s',flush=True)
+
+===== s2/fade.py =====
+"""아래팔이 흐려지는 정도(0~1)를 3000px로 그려 둔다. 1단계 cyc.render의 계산과 같다. 팔은 어느 모양에서나 그대로여서 시점마다 한 장이면 된다"""
+import sys
+VA=sys.argv[1].split(','); sys.argv=['x']; sys.path[:0]=['/home/claude/daegeum/s2']
+from draw import *
+if __name__=='__main__':
+    sc=cyc.reset(); H={s:make(s,None) for s in 'LR'}; cyc.tube(); s=sc; bpy.context.view_layer.material_override=cyc.mask_mat(); s.cycles.use_denoising=False; s.view_settings.exposure=0; s.cycles.max_bounces=0; s.view_settings.view_transform='Raw'; s.cycles.use_adaptive_sampling=False
+    for v in VA:
+        t=time.time(); cyc.camera(cyc.VIEW[v],3000); f=S2+f'masks/fade_{v}.png'; cyc.shoot(f,12); m=cv2.imread(f,cv2.IMREAD_UNCHANGED); z=np.uint8(m[:,:,3]<200); _,lab=cv2.distanceTransformWithLabels(z,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); y0,x0=np.where(z==0); tb=np.zeros(lab.max()+1,np.float32); tb[lab[y0,x0]]=m[y0,x0,1]; g=tb[lab]/255; g=np.where(g>.99,1,g); np.save(S2+f'masks/fade_{v}.npy',g.astype(np.float16)); print(v,g.shape,'흐려진 점',int((g<1).sum()),round(time.time()-t),'s',flush=True)
+
+===== s2/compose.py =====
+"""3000px 조각을 배임 그림에 끼워 손 모양마다의 전체 그림을 만들고, 두 손을 합쳐 30음 그림을 만든다"""
+import cv2, numpy as np, json, os, sys
+S2='/home/claude/daegeum/s2/'; S1='/home/claude/daegeum/s1/'; O=S2+'png3k/'; BOX=json.load(open(S2+'boxes.json')); NOTES=json.load(open(S2+'notes.json')); VK=dict(player='연주자쪽',front='앞',top='위'); FE=26
+def rd(f): a=cv2.imread(f,cv2.IMREAD_UNCHANGED).astype(np.float32); a[:,:,:3]*=a[:,:,3:]/255; return a       # 투명도를 곱한 값(0~255)
+def wr(f,p,comp=6):
+    a=np.clip(p[:,:,3:],0,255); q=np.where(a>.4,np.clip(p[:,:,:3],0,None)*255/np.maximum(a,.4),0); out=np.concatenate([np.clip(q,0,255),a],2); cv2.imwrite(f,np.uint8(out+.5),[cv2.IMWRITE_PNG_COMPRESSION,comp])
+class View:
+    def __init__(s,v): s.v=v; s.B=rd(S1+f'png/final_{v}.png'); s.H,s.W=s.B.shape[:2]; s.D={}; s.F=np.load(S2+f'masks/fade_{v}.npy').astype(np.float32)
+    def diff(s,side,c):
+        """배임 그림과의 차이(상자 안)"""
+        if c=='111': return None
+        k=(side,c)
+        if k not in s.D:
+            x0,y0,x1,y1=BOX[f'{s.v}_{side}_{c}']; x1,y1=min(x1,s.W),min(y1,s.H); a=rd(O+f'{s.v}_{side}_{c}.png')*s.F[y0:y1,x0:x1,None]; b=s.B[y0:y1,x0:x1]; h,w=b.shape[:2]; r=lambda n,lo,hi: np.minimum(1 if lo else np.clip((np.arange(n)+.5)/FE,0,1),1 if hi else np.clip((n-np.arange(n)-.5)/FE,0,1)); wx,wy=r(w,x0==0,x1==s.W),r(h,y0==0,y1==s.H); m=(wy[:,None]*wx[None])[:,:,None]; m=m*m*(3-2*m); s.D[k]=((x0,y0,x1,y1),((a-b)*m).astype(np.float16)); s.edge=max(getattr(s,'edge',0),float(np.abs((a-b)[[FE//3,-FE//3]]).max()),float(np.abs((a-b)[:,[FE//3,-FE//3]]).max()))
+        return s.D[k]
+    def note(s,l,r):
+        p=s.B.copy()
+        for k in (('L',l),('R',r)):
+            d=s.diff(*k)
+            if d: (x0,y0,x1,y1),e=d; p[y0:y1,x0:x1]+=e
+        p[:,:,3]=np.clip(p[:,:,3],0,255); p[:,:,:3]=np.clip(p[:,:,:3],0,p[:,:,3:]); return p
+if __name__=='__main__':
+    v=View('player')
+    for c in ('11h','110','101'): print(c,[x for x in (v.diff('L',c)[0],)],'차이 최대',np.abs(v.diff('L',c)[1]).max().round(1),'상자 가장자리에서의 차이 최대',round(v.edge,1))
+    p=v.note('110','111'); wr('_t.png',p); os.system('python3 sheet.py _a.jpg 1 _t.png')
+
+===== s2/layers.py =====
+"""조각 그림 45장: 대금만(T) + 왼손 7 + 오른손 7, 세 방향. 대금 위에 겹치면 한 번에 그린 그림과 같아지게 투명도를 푼다(브라우저와 같은 sRGB 겹치기)"""
+from compose import *
+M_=S2+'masks/'; OUT=S2+'out/layers/'; os.makedirs(OUT,exist_ok=True); USE=dict(L=('111','11h','110','101','100','011','000'),R=('111','11h','110','101','100','001','000')); LEFT=dict(player='L',front='R',top='L')
+def coverage(v,s,c,H,W):
+    """손이 덮은 비율 0~1, 3000px 전체"""
+    ch=2 if s=='L' else 1; b=cv2.imread(M_+f'{v}_L_111.png',cv2.IMREAD_UNCHANGED).astype(np.float32); m=b[:,:,ch]*(b[:,:,3]/255)
+    if c!='111': x0,y0,x1,y1=BOX[f'{v}_{s}_{c}']; x1,y1=min(x1,W),min(y1,H); a=cv2.imread(M_+f'{v}_{s}_{c}.png',cv2.IMREAD_UNCHANGED).astype(np.float32); m[y0:y1,x0:x1]=a[:,:,ch]*(a[:,:,3]/255)
+    return m/255
+def layer(E,T,m):
+    """E = P + (1-a)T 가 되는 (P, a). 손이 덮은 곳은 a = 1. 대금의 가장자리(반투명)는 투명도부터 맞춘다"""
+    E,T=E/255,T/255; Ta=T[:,:,3:]; Tc,Ec=T[:,:,:3],E[:,:,:3]; a1=(1-Ec/np.maximum(Tc,1e-4)).max(2,keepdims=True); a2=((Ec-Tc)/np.maximum(Ta-Tc,1e-4)).max(2,keepdims=True); a=np.maximum(np.maximum(a1,a2),0); a[np.abs(E-T).max(2)<1.2/255]=0; a=np.maximum(a,m[:,:,None]); del a1,a2
+    e=(E[:,:,3:]-Ta)/np.maximum(1-Ta,1e-3); a=np.where(Ta<.97,np.maximum(e,a*Ta**2.),a); a=np.clip(a,0,1); a=np.where((m[:,:,None]>.995)&(Ta>.5),1,a); P=np.clip(Ec-(1-a)*Tc,0,a); return np.concatenate([P,a],2)*255
+def owner(v,H,W):
+    """그림의 자리마다 어느 손의 조각에 담을지(왼손 = 1, 오른손 = 0). 손이 덮은 자리는 그 손에, 나머지는 왼손 새끼 바로 옆의 세로 금에서 나눈다. 왼손 새끼는 어느 모양에서나 그대로다"""
+    U={s:np.max([coverage(v,s,c,H,W) for c in USE[s]],0).astype(np.float32) for s in 'LR'}; both=int(((U['L']>.5)&(U['R']>.5)).sum()); tube=cv2.imread(O+f'{v}_T.png',cv2.IMREAD_UNCHANGED)[:,:,3]>128; band=np.where((tube&(U['L']>.02)).any(1)|(tube&(U['R']>.02)).any(1))[0]; k=slice(band.min(),band.max()); l,r=[np.where((U[s][k]>.02).any(0))[0] for s in 'LR']
+    left=LEFT[v]=='L'; c=l.max()+14 if left else l.min()-14; free=(r.min()-l.max()) if left else (l.min()-r.max()); x=np.arange(W)+.5; w=np.clip((x-(c-10))/20,0,1); w=w*w*(3-2*w); w=np.repeat((1-w if left else w)[None].astype(np.float32),H,0); D={s:cv2.GaussianBlur(cv2.dilate(U[s],np.ones((13,13),np.uint8)),(0,0),3) for s in 'LR'}; w=np.maximum(w*(1-D['R']),D['L']*(U['R']<.02)); w[U['L']>.02]=1; w[(U['R']>.02)&(U['L']<=.02)]=0; print(v,'금',c,'대금 높이에서 두 손 사이 빈틈',free,'px, 두 손이 겹쳐 보이는 점',both,flush=True); return w[:,:,None]
+def over(top,bottom): return top+(1-top[:,:,3:]/255)*bottom
+if __name__=='__main__':
+    VV=sys.argv[1].split(','); nm=lambda v,s,c: OUT+f"{VK[v]}_{'왼손' if s=='L' else '오른손'}_{c}.png"
+    for v in VV:
+        V=View(v); T=rd(O+f'{v}_T.png'); H,W=T.shape[:2]; wL=owner(v,H,W); wr(OUT+f'{VK[v]}_대금.png',T); sz=os.path.getsize(OUT+f'{VK[v]}_대금.png')
+        for s in 'LR':
+            q=wL if s=='L' else 1-wL
+            for code in USE[s]: C=V.note(code,'111') if s=='L' else V.note('111',code); E=T+q*(C-T); del C; l=layer(E,T,coverage(v,s,code,H,W)*q[:,:,0]); del E; wr(nm(v,s,code),l); del l; sz+=os.path.getsize(nm(v,s,code))
+        worst=(0,'');mean=0; Tr=rd(OUT+f'{VK[v]}_대금.png'); last=None
+        for l,r in sorted({(n['L'],n['R']) for n in NOTES},key=lambda k: k[1]):
+            if last!=r: base=over(rd(nm(v,'R',r)),Tr); last=r
+            a=over(rd(nm(v,'L',l)),base); a-=V.note(l,r); d=np.abs(a,out=a).max(2); p=float(np.percentile(d[::2,::2],99.99)); worst=max(worst,(round(p,1),f'{l}-{r}',round(float(d.max()),1))); mean=max(mean,float(d.mean())); del a,d
+        print(v,'조각 15장',round(sz/1e6,1),'MB, 겹친 그림과 완성 그림의 차이(0~255): 99.99%',worst,'평균 최대',round(mean,3),flush=True)
+
+===== s2/edgecheck.py =====
+from compose import *
+for v in sys.argv[1].split(','):
+    B=rd(S1+f'png/final_{v}.png'); H,W=B.shape[:2]; FD=np.load(S2+f'masks/fade_{v}.npy').astype(np.float32)
+    for s,codes in (('L',('11h','110','101','100','011','000')),('R',('11h','110','101','100','001','000'))):
+        for c in codes:
+            f=O+f'{v}_{s}_{c}.png'
+            if not os.path.exists(f): continue
+            x0,y0,x1,y1=BOX[f'{v}_{s}_{c}']; x1,y1=min(x1,W),min(y1,H); d=np.abs(rd(f)*FD[y0:y1,x0:x1,None]-B[y0:y1,x0:x1]).max(2); h,w=d.shape; m=np.ones((h,w),bool); m[FE:-FE,FE:-FE]=False; k=np.where(m,d,0); i=k.argmax(); yy,xx=divmod(i,w); sm=cv2.GaussianBlur(d,(0,0),4); sm=np.where(m,sm,0); j=sm.argmax(); y2,x2=divmod(j,w); print(v,s,c,'띠 안 가장 큰 차이',round(float(k.max()),1),'자리',(x0+xx,y0+yy),'| 고르게 했을 때',round(float(sm.max()),1),'자리',(x0+x2,y0+y2),'| 99%',round(float(np.percentile(d[m],99)),1))
+
+===== s2/export.py =====
+"""30음 PNG 90장, 화면용 조각(webp), 한눈에 보기 그림. python3 export.py 시점,시점"""
+from compose import *
+import shutil
+from PIL import Image, ImageDraw, ImageFont
+OUTP=S2+'out/notes_png/'; os.makedirs(OUTP,exist_ok=True); tag=lambda n: f"{n['no']:02d}_{n['name']}_{n['pitch']}"
+def notes(v):
+    V=View(v); done={}; sz=0
+    for n in NOTES:
+        f=OUTP+f"{tag(n)}_{VK[v]}.png"; k=(n['L'],n['R'])
+        if k in done: shutil.copyfile(done[k],f)
+        else: wr(f,V.note(*k)); done[k]=f
+        sz+=os.path.getsize(f)
+    print(v,'30장',round(sz/1e6,1),'MB, 서로 다른 그림',len(done),'상자 가장자리에서의 차이 최대(0~255)',round(V.edge,1),flush=True)
+def small(v,w=1200,q=86):
+    """화면용 조각: 투명도를 곱한 채로 줄인 뒤 webp로"""
+    D='/home/claude/daegeum/site/img/l/'; os.makedirs(D,exist_ok=True); sz=0; USE=dict(L=('111','11h','110','101','100','011','000'),R=('111','11h','110','101','100','001','000'))
+    for name,f in [('T','대금')]+[(f'{s}_{c}',f"{'왼손' if s=='L' else '오른손'}_{c}") for s in 'LR' for c in USE[s]]:
+        a=rd(S2+f'out/layers/{VK[v]}_{f}.png'); h=round(a.shape[0]*w/a.shape[1]); b=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); al=b[:,:,3:]; rgb=np.where(al>.4,b[:,:,:3]*255/np.maximum(al,.4),0); im=np.uint8(np.clip(np.concatenate([rgb[:,:,::-1],al],2),0,255)+.5); g=D+f'{v}_{name}.webp'; Image.fromarray(im,'RGBA').save(g,'WEBP',quality=q,method=5,alpha_quality=95); sz+=os.path.getsize(g)
+    print(v,'화면용 15장',w,'x',h,round(sz/1024),'KB',flush=True)
+SAYV=dict(player='연주자 쪽',front='앞',top='위')
+def overview(v='player',cols=6,cw=640):
+    """30음 한눈에 보기: 이름, 음이름, 여섯 구멍과 그림"""
+    F='/usr/share/fonts/opentype/noto/'; B=lambda s: ImageFont.truetype(F+'NotoSansCJK-Bold.ttc',s,index=1); Rg=lambda s: ImageFont.truetype(F+'NotoSansCJK-Regular.ttc',s,index=1); Se=lambda s: ImageFont.truetype(F+'NotoSerifCJK-Bold.ttc',s,index=1); LC,RC,INK,MU=(11,117,104),(194,58,36),(15,31,29),(75,96,91); x0,x1,y0,y1=dict(player=(150,2800,330,2180),front=(150,2700,250,1900),top=(200,2850,250,2620))[v]; ih=round(cw*(y1-y0)/(x1-x0)); ch=ih+104; rows=5; pad=46; top=170; W=cols*cw+2*pad; H=top+rows*ch+pad; O_=Image.new('RGB',(W,H),(246,247,244)); d=ImageDraw.Draw(O_); d.text((pad+6,40),'대금 안공표 30음, 두 손 모양 한눈에 보기',font=B(56),fill=INK); d.text((pad+8,112),f'정악대금. {SAYV[v]}에서 본 그림. 동그라미는 1공부터 6공까지: 채움 = 막음, 반 = 반막음, 빔 = 뗌. 청록 = 왼손, 주홍 = 오른손. 강사 확인 전'+(' (앞에서 보면 오른손이 왼쪽에 있다)' if v=='front' else ''),font=Rg(28),fill=MU)
+    for i,n in enumerate(NOTES):
+        X=pad+i%cols*cw; Y=top+i//cols*ch; im=Image.open(OUTP+f"{tag(n)}_{VK[v]}.png").crop((x0,y0,x1,y1)).resize((cw,ih),Image.LANCZOS); O_.paste(im,(X,Y+92),im); f1,f2,f3=B(38),Se(34),Rg(27); d.text((X+12,Y+14),n['name'],font=f1,fill=INK); w=d.textlength(n['name'],font=f1); d.text((X+20+w,Y+18),n['han'],font=f2,fill=MU); w+=d.textlength(n['han'],font=f2); d.text((X+34+w,Y+24),f"{n['pitch_kr']} {n['reg']}",font=f3,fill=MU)
+        for k,c in enumerate(n['L']+n['R']):
+            cx=X+22+k*32+(10 if k>2 else 0); cy=Y+78; r=11; col=LC if k<3 else RC; bx=(cx-r,cy-r,cx+r,cy+r); q=4; im2=Image.new('RGBA',(2*r*q+8*q,)*2,(0,0,0,0)); e=ImageDraw.Draw(im2); bb=(4*q,4*q,4*q+2*r*q,4*q+2*r*q); e.ellipse(bb,outline=col+(255,),width=3*q,fill=col+(255,) if c=='1' else None); c=='h' and e.pieslice(bb,90,270,fill=col+(255,)); im2=im2.resize((2*r+8,)*2,Image.LANCZOS); O_.paste(im2,(int(cx-r-4),int(cy-r-4)),im2)
+    f=S2+f'out/한눈에 보기_{VK[v]}.jpg'; O_.save(f,quality=88); print(os.path.basename(f),O_.size,round(os.path.getsize(f)/1e6,2),'MB',flush=True)
+if __name__=='__main__':
+    for v in sys.argv[1].split(','): notes(v); small(v); overview(v)
+
+===== s2/spec.py =====
+"""사양.md를 만든다. 표의 값은 notes.json과 check14.json에서 가져온다"""
+import json
+N=json.load(open('notes.json')); SAY={'111':'모두 막음','11h':'약지 반막음','110':'약지 뗌','101':'중지 뗌','100':'중지·약지 뗌','011':'검지 뗌','001':'검지·중지 뗌','000':'모두 뗌'}; USE=dict(L=('111','11h','110','101','100','011','000'),R=('111','11h','110','101','100','001','000')); MK={'1':'●','0':'○','h':'◐'}
+tag=lambda n: f"{n['no']:02d}_{n['name']}_{n['pitch']}"
+t=[]; A=t.append
+A('''# 대금 양손 운지 3D 파일 사양 (2단계, 2026-12-26)
+
+정악대금 안공표 30음의 손 모양이다. 손 모양은 왼손 7개와 오른손 7개이고, 이 14개를 짝지으면 30음이 모두 나온다. **강사 확인은 아직 받지 않았다.** 손가락을 떼는 높이 12mm, 반막음의 방향(머리 쪽을 덮고 관 끝 쪽을 엶), 왼손 새끼손가락의 자리는 임시로 정한 값이다.
+
+## 파일
+| 파일 | 쓰는 곳 | 내용 |
+|---|---|---|
+| `Daegeum_Hands_App.glb` | 웹앱 | 두 손(뼈대), 대금, 30음 동작, 손 모양 동작 14개. 3.3MB. meshopt 압축과 WebP 그림을 쓴다 |
+| `Daegeum_LeftHand.glb`, `Daegeum_RightHand.glb` | 블렌더 | 손 하나씩. 뼈대, 손 모양 동작 7개, 4096px 피부, 삼각형 249,308개 |
+| `Daegeum_Jeongak.glb` | 블렌더 | 손 없이 대금만. 대나무 그림 8192×1024px |
+| `30음 GLB` 30개 | 웹, 블렌더 | 음마다 굳힌 모양. 뼈대가 없다. `KHR_mesh_quantization`만 쓴다 |
+| `30음 PNG` 90장 | 그림 | 음마다 연주자쪽, 앞, 위. 가로 3000px, 투명 배경 |
+| `조각 PNG` 45장 | 웹, 그림 | 손 모양 14개와 대금을 세 방향에서 따로 뽑은 그림. 가로 3000px, 투명 배경 |
+| `대금_30음.json` | 웹앱 | 30음의 이름, 음이름, 입김, 여섯 구멍, 손 모양 이름 |
+
+이름 규칙: `L_110`은 왼손, `R_110`은 오른손이다. 세 글자는 검지, 중지, 약지 차례이고 1은 막음, 0은 뗌, h는 반막음이다.
+
+## 30음과 손 모양
+| 번호 | 음 | 음이름 | 계이름(고정 도) | 입김 | 1·2·3공 | 4·5·6공 | 왼손 | 오른손 | 파일 이름 |
+|---|---|---|---|---|---|---|---|---|---|''')
+for n in N: A(f"| {n['no']} | {n['name']}({n['han']}) | {n['pitch_kr']} | {n['solfege']} | {n['reg']} | {''.join(MK[c] for c in n['L'])} | {''.join(MK[c] for c in n['R'])} | `L_{n['L']}` | `R_{n['R']}` | `{tag(n)}` |")
+A('''
+손 모양이 같은 음이 있다. 이런 음은 입김의 세기로 갈리므로 화면에 저취, 평취, 역취를 함께 적어야 한다.
+
+## three.js에서 쓰기 (`Daegeum_Hands_App.glb`)
+```js
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("Daegeum_Hands_App.glb");
+scene.add(gltf.scene);
+const mixer = new THREE.AnimationMixer(gltf.scene);
+let now = null;
+function note(name, sec = 0.2) {            // 예: note("02_배이_B3")
+  const next = mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations, name));
+  if (next === now) return;
+  next.reset().setEffectiveWeight(1).play();
+  if (now) now.crossFadeTo(next, sec, false);
+  now = next;
+}
+note("01_배임_Bb3");
+// 화면을 그릴 때마다: mixer.update(지난 시간(초));
+```
+- 동작 하나는 멈춘 자세 하나다. 두 동작을 `crossFadeTo`로 이으면 손가락이 그 사이를 움직인다.
+- 두 손을 따로 움직이려면 `L_110`과 `R_000`처럼 손마다의 동작을 하나씩 튼다.
+- 음마다의 정보(한자, 음이름, 입김, 여섯 구멍, 손 모양 이름)는 `대금_30음.json`에 있다. `file` 값이 동작 이름과 같다.
+- 팔 끝은 잘려 있다. 화면에서는 손목 뒤 9~17cm를 서서히 투명하게 하거나 화면 밖에 둔다.
+
+## 조각 그림 겹치기 (HTML)
+```html
+<div style="position:relative">
+  <img src="연주자쪽_대금.png" style="width:100%">
+  <img src="연주자쪽_오른손_000.png" style="position:absolute;inset:0;width:100%">
+  <img src="연주자쪽_왼손_110.png" style="position:absolute;inset:0;width:100%">
+</div>
+```
+세 장의 크기와 자리가 같아서 그대로 겹치면 된다. 손 그림에는 그 손이 대금에 드리운 그림자가 들어 있다.
+
+## 좌표와 크기
+- 길이는 m, 원점은 취구 가운데(관 축 위), +X는 관 끝, +Y는 지공, +Z는 연주자 쪽이다. 뿌리 노드가 연주자 쪽으로 27도 돌아가 있다.
+- 대금 779.0mm, 취구 가운데에서 관 끝까지 697.6mm. 지공 가운데는 취구에서 309.25, 355.15, 399.85, 444.5, 488.25, 530.25mm.
+- 손 길이 174mm(손목에서 중지 끝).
+
+## 뼈대와 고침 모양
+- 관절은 손마다 26개다. 음에 따라 움직이는 관절은 검지, 중지, 약지의 마디 9개다. 손목, 엄지, 새끼손가락은 움직이지 않는다.
+- 고침 모양(모프) 4개: `index_open`, `middle_open`, `ring_open`은 손가락을 뗐을 때, `ring_half`는 반막음 때 1이 된다. 눌린 살을 되돌리고 마디의 살 모양을 바로잡는다. 관절만 돌리고 이 값을 바꾸지 않으면 뗀 손가락의 끝이 눌린 채로 남는다.
+
+## 사용 조건
+`LICENSES.txt`를 파일과 함께 둔다. 운지와 치수의 출처인 국립국악원 자료(『대금 정악보』, 『창작을 위한 국악기 이해와 활용 1』)는 공공누리 제4유형이다. 자료의 그림과 사진은 어느 파일에도 넣지 않았지만, 앱이나 교재에 넣기 전에 국립국악원에 확인해야 한다.
+''')
+open('out/사양.md','w').write('\n'.join(t)); print(len('\n'.join(t))); json.dump([dict(no=n['no'],file=tag(n),name=n['name'],hanja=n['han'],pitch=n['pitch'],pitch_kr=n['pitch_kr'],solfege_fixed_do=n['solfege'],breath=n['reg'],holes=n['L']+n['R'],left='L_'+n['L'],right='R_'+n['R']) for n in N],open('out/대금_30음.json','w'),ensure_ascii=False,indent=1)
+
+===== s2/pack.py =====
+"""보낼 묶음을 만든다. GLB와 PNG는 이미 압축된 자료가 많아 가볍게만 눌러 담는다"""
+import zipfile, os, json, sys
+O='/home/claude/daegeum/s2/out/'; D='/home/claude/daegeum/s2/deliver/'; os.makedirs(D,exist_ok=True); N=json.load(open('/home/claude/daegeum/s2/notes.json')); tag=lambda n: f"{n['no']:02d}_{n['name']}_{n['pitch']}"
+def z(name,files):
+    f=D+name
+    with zipfile.ZipFile(f,'w') as Z:
+        for src,dst in files: Z.write(src,dst,compress_type=zipfile.ZIP_STORED if dst.endswith('.png') else zipfile.ZIP_DEFLATED,compresslevel=6)
+    print(name,len(files),'개',round(os.path.getsize(f)/1e6,1),'MB',flush=True)
+base=[(O+'사양.md','사양.md'),(O+'LICENSES.txt','LICENSES.txt')]; J=(O+'대금_30음.json','대금_30음.json'); pick=sys.argv[1:]
+if 'glb' in pick:
+    z('대금 앱용 GLB.zip',[(O+'Daegeum_Hands_App.glb','Daegeum_Hands_App.glb'),J]+base); z('대금 작업용 GLB.zip',[(O+f,f) for f in ('Daegeum_LeftHand.glb','Daegeum_RightHand.glb','Daegeum_Jeongak.glb')]+base)
+    for r in ('저취','평취','역취'): z(f'대금 30음 GLB {r}.zip',[(O+f'notes_glb/{tag(n)}_web.glb',f'{tag(n)}_web.glb') for n in N if n['reg']==r]+base)
+if 'png' in pick:
+    for v in ('연주자쪽','앞','위'): z(f'대금 30음 PNG {v}.zip',[(O+f'notes_png/{tag(n)}_{v}.png',f'{tag(n)}_{v}.png') for n in N]+base)
+    z('대금 조각 PNG.zip',[(O+'layers/'+f,f) for f in sorted(os.listdir(O+'layers'))]+base)
+
+===== s2/sheet.py =====
+import sys; from PIL import Image, ImageDraw
+out,cols=sys.argv[1],int(sys.argv[2]); fs=sys.argv[3:]; ims=[Image.open(f).convert('RGBA') for f in fs]; w=max(i.width for i in ims); h=max(i.height for i in ims); rows=-(-len(ims)//cols); O=Image.new('RGB',(w*cols,h*rows),(232,232,230)); d=ImageDraw.Draw(O)
+for n,(i,f) in enumerate(zip(ims,fs)): x,y=n%cols*w,n//cols*h; O.paste(i,(x,y),i); d.text((x+8,y+6),f.split('/')[-1][:-4],fill=(20,20,20))
+if O.width>2000: O=O.resize((2000,round(O.height*2000/O.width)),Image.LANCZOS)
+O.save(out,quality=90)
+
+===== s2/sizes.py =====
+import json,struct,sys,collections
+b=open(sys.argv[1],'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); print('JSON',n//1024,'KB'); use=collections.defaultdict(set)
+for m in j['meshes']:
+    for p in m['primitives']:
+        for k,a in p['attributes'].items(): use[a].add((m['name'],k))
+        use[p['indices']].add((m['name'],'index'))
+        for t in p.get('targets',[]):
+            for k,a in t.items(): use[a].add((m['name'],'morph_'+k))
+for a in j.get('animations',[]):
+    for s in a['samplers']: use[s['input']].add(('anim','t')); use[s['output']].add(('anim','v'))
+for s in j.get('skins',[]): use[s['inverseBindMatrices']].add(('skin','ibm'))
+bv=collections.defaultdict(set)
+for i,a in enumerate(j['accessors']):
+    for q in ([a['bufferView']] if 'bufferView' in a else [])+([a['sparse']['indices']['bufferView'],a['sparse']['values']['bufferView']] if 'sparse' in a else []): bv[q]|={(x,a['componentType'],a['type'],a.get('normalized')) for x in use[i]}
+for i in j['images']: bv[i['bufferView']].add(('image',i['name']))
+tot=collections.Counter()
+for q,v in enumerate(j['bufferViews']):
+    e=v.get('extensions',{}).get('EXT_meshopt_compression'); z=e['byteLength'] if e else v['byteLength']; L=sorted(bv[q],key=str); print(z//1024,'KB','압축' if e else '그대로',(e or {}).get('mode'),(e or {}).get('filter'),'원래',(v['byteLength'])//1024,L[:4],len(L))
+
+===== s2/topage.sh =====
+#!/bin/bash
+# 화면용 자료를 줄여 site에 넣는다
+cd /home/claude/daegeum/node && node app.mjs ../s2/out/page_raw.glb ../s2/out/page.glb | tail -1 && python3 - <<'P'
+import json,base64
+q=json.load(open('/home/claude/daegeum/s2/out/page_quats.json')); b=open('/home/claude/daegeum/s2/out/page.glb','rb').read(); t=base64.b64encode(b).decode(); S='/home/claude/daegeum/site/'
+open(S+'data/daegeum.glb.txt','w').write(t); open(S+'js/size.js','w').write(f'export const BYTES = {len(t)}; // 3D 자료의 크기(불러오는 정도를 보일 때 쓴다)\n')
+open(S+'js/shapes.js','w').write('// 손가락마다의 마디 회전(x, y, z, w). 차례는 뿌리, 가운데, 끝마디. "0" = 모두 막은 배임 자세\n// 이름_8, _12, _20 = 그 높이(mm)로 뗀 모양, ring_half = 머리 쪽을 덮는 반막음, ring_half_b = 관 끝 쪽을 덮는 반막음\nexport const TURN = '+json.dumps(q,separators=(',',':'))+';\n')
+P
+
+===== s2/tapp/index.html =====
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#e8e8e6}</style><canvas id="c" width="1500" height="1000"></canvas>
+<script type="importmap">{"imports":{"three":"/site/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from "three"; import { GLTFLoader } from "/site/vendor/GLTFLoader.js"; import { MeshoptDecoder } from "/site/vendor/meshopt_decoder.module.js";
+const file = new URLSearchParams(location.search).get("f");
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true }); r.setSize(1500, 1000, false); r.setClearColor(0xe8e8e6); r.toneMapping = THREE.NeutralToneMapping;
+const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x998877, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 3); d.position.set(-.5, 1.4, 1); s.add(d);
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file); s.add(g.scene); const mix = new THREE.AnimationMixer(g.scene), cam = new THREE.PerspectiveCamera(14, 1.5, .05, 20);
+window.T = { THREE, g, s, cam, r, mix, clips: g.animations.map((a) => a.name),
+  play(n) { mix.stopAllAction(); const a = THREE.AnimationClip.findByName(g.animations, n); mix.clipAction(a).play(); mix.setTime(.3); g.scene.updateMatrixWorld(true); },
+  view(dir, at, w) { const t = new THREE.Vector3(...at), k = new THREE.Vector3(...dir).normalize(), dist = w / 2 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect); cam.position.copy(t).addScaledVector(k, dist); cam.lookAt(t); r.render(s, cam); return r.domElement.toDataURL("image/jpeg", .9); },
+  verts(name) { let m; g.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === name) m = o; }); m.skeleton.update(); const v = new THREE.Vector3(), out = new Float32Array(m.geometry.attributes.position.count * 3); for (let i = 0; i < out.length / 3; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); out.set([v.x, v.y, v.z], i * 3); } return Array.from(out); } };
+</script>
+
+===== s2/tapp/run.mjs =====
+// 웹앱용 GLB를 three.js로 열어 동작마다 정점을 꺼내고 그림을 찍는다
+import { createRequire } from "node:module"; const { chromium } = createRequire("/opt/npm-tools/")("playwright");
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const root = "/home/claude/daegeum", mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript" }, [file, mode, ...rest] = process.argv.slice(2);
+const srv = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": mime[path.extname(p)] ?? "application/octet-stream" }); fs.createReadStream(p).pipe(r); }).listen(8131);
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 1500, height: 1000 } })).newPage(); p.on("console", (m) => { if (m.type() === "error") console.log("[오류]", m.text().slice(0, 300)); }); p.on("pageerror", (e) => console.log("[오류]", e.message));
+await p.goto(`http://localhost:8131/s2/tapp/index.html?f=${encodeURIComponent(file)}`); await p.waitForFunction(() => window.T, null, { timeout: 240000 });
+console.log("동작", (await p.evaluate(() => T.clips)).length, (await p.evaluate(() => T.clips)).slice(0, 5));
+if (mode === "verts") for (const c of rest) for (const n of ["LeftHand", "RightHand"]) { const v = await p.evaluate(([c, n]) => { T.play(c); try { return T.verts(n); } catch (e) { return null; } }, [c, n]); if (v) fs.writeFileSync(`${root}/s2/tapp/v_${c}_${n}.bin`, Buffer.from(new Float32Array(v).buffer)); }
+if (mode === "verts") for (const n of ["LeftHand", "RightHand"]) { const f = await p.evaluate((n) => { let m; T.g.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === n) m = o; }); return Array.from(m.geometry.index.array); }, n); fs.writeFileSync(`${root}/s2/tapp/f_${n}.bin`, Buffer.from(new Uint32Array(f).buffer)); }
+if (mode === "look") for (const c of rest) { for (const [k, dir, at, w] of [["player", [-.2, .8, .66], [.395, -.034, .024], .46], ["front", [.08, .2, -1], [.4, -.03, 0], .46]]) { const u = await p.evaluate(([c, dir, at, w]) => { T.play(c); return T.view(dir, at, w); }, [c, dir, at, w]); fs.writeFileSync(`${root}/s2/tapp/l_${c}_${k}.jpg`, Buffer.from(u.split(",")[1], "base64")); } }
+await b.close(); srv.close();
+
+===== s2/tapp/fade.mjs =====
+// 사양.md에 적은 코드를 그대로 돌려 본다
+import { createRequire } from "node:module"; const { chromium } = createRequire("/opt/npm-tools/")("playwright");
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const root = "/home/claude/daegeum", srv = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": { ".html": "text/html; charset=utf-8", ".js": "text/javascript" }[path.extname(p)] ?? "application/octet-stream" }); fs.createReadStream(p).pipe(r); }).listen(8132);
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext()).newPage(); p.on("pageerror", (e) => console.log("[오류]", e.message)); await p.goto(`http://localhost:8132/s2/tapp/index.html?f=/s2/out/Daegeum_Hands_App.glb`); await p.waitForFunction(() => window.T, null, { timeout: 240000 });
+const code = fs.readFileSync(root + "/s2/out/사양.md", "utf8").match(/let now = null;[\s\S]*?note\("01_배임_Bb3"\);/)[0];
+console.log(await p.evaluate((code) => {
+  const { THREE, g: gltf } = T, mixer = new THREE.AnimationMixer(gltf.scene), note = new Function("THREE", "gltf", "mixer", code + "\nreturn note;")(THREE, gltf, mixer), snap = () => { gltf.scene.updateMatrixWorld(true); return { L: T.verts("LeftHand"), R: T.verts("RightHand") }; }, far = (a, b) => { let m = 0; for (const k of "LR") for (let i = 0; i < a[k].length; i++) m = Math.max(m, Math.abs(a[k][i] - b[k][i])); return +(m * 1000).toFixed(3); };
+  const want = {}; for (const n of ["01_배임_Bb3", "12_유_A4", "07_대_E4"]) { T.play(n); want[n] = snap(); } T.mix.stopAllAction(); T.mix.uncacheRoot(gltf.scene);
+  const out = { userData: gltf.animations[1].userData }; mixer.update(0.01); out.first = far(snap(), want["01_배임_Bb3"]);
+  for (const n of ["12_유_A4", "07_대_E4", "01_배임_Bb3", "12_유_A4"]) { note(n); mixer.update(0.1); const mid = snap(); mixer.update(0.05); mixer.update(0.06); out[n + " 끝"] = far(snap(), want[n]); out[n + " 중간"] = far(mid, want[n]); } return out;
+}, code)); await b.close(); srv.close();
+
+===== node/app.mjs =====
+import fs from 'node:fs';
+import { NodeIO, PropertyType } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { quantize, reorder, dedup, prune } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+await MeshoptEncoder.ready; await MeshoptDecoder.ready;
+const [src, out] = process.argv.slice(2), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }), d = await io.read(src);
+await d.transform(dedup({ propertyTypes: [PropertyType.ACCESSOR] }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 15, quantizeNormal: 9, quantizeTexcoord: 14, quantizeWeight: 8, quantizeGeneric: 8, cleanup: false }), prune({ propertyTypes: [PropertyType.ACCESSOR, PropertyType.BUFFER], keepAttributes: true, keepIndices: true, keepLeaves: true }));
+d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+const glb = await io.writeBinary(d); fs.writeFileSync(out, glb); console.log(out.split('/').pop(), (glb.length / 1e6).toFixed(2), 'MB');

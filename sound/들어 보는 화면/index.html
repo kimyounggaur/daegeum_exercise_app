@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>대금 합성음</title>
+<meta name="claude:search" content="정악대금 30음을 녹음 없이 계산으로 만든 합성음을 들어 보는 화면. 율명 단추를 누르고 있는 동안 소리가 나고, 옆 음으로 밀면 이어 분다. 청의 느슨한 정도, 숨소리, 농음, 방 울림, 숨 세기, 기준음을 바꾸면 배음 그림과 소리가 함께 바뀐다. 들은 느낌을 골라 복사하는 칸이 있다. 짙은 옥색 무대와 흰 바탕의 한국어 페이지로, 만든 방법과 근거, 잰 값, 앱에 넣는 법을 적었다. 대금 소리, 청소리, 국악기 신시사이저, Web Audio.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+/* 대금 양손 운지 3D 화면과 같은 색과 글꼴. 짙은 옥색 무대 위에 소리 내는 부분을 두고, 설명은 흰 바탕에 둔다 */
+:root{color-scheme:light;--bg:#fff;--ink:#0f1f1d;--mute:#4b605b;--line:#d3dedb;--soft:#eef4f2;--L:#0b7568;--R:#c23a24;--jade:#0f3f3b;--deep:#0a2c29;--pale:#e9f3f0;--gold:#f0c98a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0a1514;--ink:#e6efec;--mute:#9db3ad;--line:#22403b;--soft:#10211f;--L:#62d0be;--R:#ff8f73}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a1514;--ink:#e6efec;--mute:#9db3ad;--line:#22403b;--soft:#10211f;--L:#62d0be;--R:#ff8f73}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Flat,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,.yul{font-family:Flat,Hahmlet,"Noto Serif KR",serif;font-weight:700;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:clamp(23px,2.9vw,32px)}h3{font-size:17px;margin:0}
+p{margin:0}.han{font-family:Yul,"Noto Serif KR",serif;font-weight:700}
+.band{padding-block:clamp(28px,4.4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin-inline:auto}
+.jade{background-color:var(--jade);color:var(--pale)}.softb{background:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-radius:8px}
+:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.lead{max-width:64ch;margin-top:10px}.sub{color:var(--mute);max-width:70ch;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#head{padding-block:clamp(20px,2.6vw,34px) 14px}#head .lead{color:#c5dcd6}
+#state{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:5px 12px 6px;border-radius:999px;background:#ffffff14;font-size:14px;color:#d5e7e2}
+#state i{width:9px;height:9px;border-radius:50%;background:#8fa9a3}#state[data-s=on] i{background:#7be0a4}#state[data-s=wait] i{background:var(--gold)}#state[data-s=bad] i{background:#ff8f73}
+</style>
+<header id="head" class="band jade"><div class="in">
+  <h1>대금 합성음</h1>
+  <p class="lead">정악대금 30음을 녹음 없이 계산으로 만든 소리입니다. 율명을 누르고 있는 동안 소리가 나고, 누른 채 옆 음으로 밀면 이어 붑니다. 계산과 측정으로만 맞춘 소리이고, 대금 연주자의 귀로 확인받지는 않았습니다.</p>
+  <p id="state" data-s="off" role="status"><i></i><span>소리는 아직 꺼져 있습니다. 음을 누르면 켜집니다.</span></p>
+</div></header>
+
+<style>
+#stage{position:sticky;top:0;z-index:2;padding-block:8px 12px;box-shadow:0 12px 16px -14px #000c}
+#now{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 22px}
+#now .yul{font-size:clamp(32px,5vw,54px);display:flex;gap:.26em;align-items:baseline}#now .han{font-size:.74em;color:var(--gold)}
+#now dl{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0 0 6px;font-size:15px;color:#d5e7e2}#now dt{display:inline;color:#9fbdb6}#now dd{display:inline;margin:0 0 0 5px;font-weight:700;font-variant-numeric:tabular-nums}
+#specbox{position:relative;margin-top:8px;border-radius:10px;background:#0a2c29;overflow:hidden}
+#spec{display:block;width:100%;height:clamp(124px,min(20vw,26vh),220px)}
+@media (max-height:479px){#stage{position:static}}
+#legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:16px;font-size:14px;color:#c5dcd6}
+#legend span{display:inline-flex;align-items:center;gap:7px}#legend i{display:inline-block}
+#legend .stem{width:3px;height:14px;background:var(--pale)}#legend .buzz{width:3px;height:14px;background:var(--gold)}#legend .live{width:20px;height:2px;background:#7be0a4}#legend .zone{width:16px;height:12px;background:#f0c98a2e;border-inline:1px solid #f0c98a66}
+</style>
+<div id="zone">
+<section id="stage" class="band jade" aria-label="지금 고른 음과 배음"><div class="in">
+  <div id="now">
+    <p class="yul"><span class="han" id="n-han">林</span><span id="n-name">임</span></p>
+    <dl>
+      <div><dt>음높이</dt><dd id="n-pitch">B♭4 · 466.2Hz</dd></div>
+      <div><dt>취법</dt><dd id="n-reg">평취</dd></div>
+      <div><dt>청울림 활용도</dt><dd id="n-ch">2</dd></div>
+    </dl>
+  </div>
+  <div id="specbox"><canvas id="spec" role="img" aria-label="고른 음의 배음 크기 그림"></canvas></div>
+</div></section>
+
+<style>
+#keys{padding-block:12px clamp(24px,3vw,40px)}
+.regh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:14px;font-size:14px;color:#c5dcd6}.regh b{font-size:16px;color:var(--pale)}
+.reg{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-top:6px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.reg button{display:grid;justify-items:center;gap:1px;padding:7px 2px 7px;min-height:74px;background:#ffffff12;color:var(--pale);line-height:1.2;-webkit-touch-callout:none;touch-action:pan-y}
+.reg button .han{font-size:22px;color:var(--gold)}.reg button b{font-size:14px}.reg button span.p{font-size:13px;color:#b9d2cb;font-variant-numeric:tabular-nums}
+.reg button[aria-pressed=true]{background:var(--pale);color:#0a2c29}.reg button[aria-pressed=true] .han{color:#8a5a12}.reg button[aria-pressed=true] span.p{color:#36524c}
+.reg button.on{box-shadow:0 0 0 3px var(--gold) inset}
+.ch{display:flex;gap:2px;height:6px;margin-top:2px}.ch i{width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #f0c98a99}.ch i.x{background:var(--gold);box-shadow:none}
+.reg button[aria-pressed=true] .ch i{box-shadow:inset 0 0 0 1.3px #8a5a12}.reg button[aria-pressed=true] .ch i.x{background:#8a5a12}
+#keynote{margin-top:12px;font-size:14px;color:#c5dcd6;max-width:80ch}
+@media(max-width:1000px){.reg{grid-template-columns:repeat(6,1fr)}}
+</style>
+<section id="keys" class="band jade"><div class="in">
+  <p id="legend"><span><i class="stem"></i>계산한 배음</span><span><i class="buzz"></i>청이 보탠 배음</span><span><i class="live"></i>지금 나는 소리</span><span><i class="zone"></i>청 소리가 주로 실리는 2~7kHz</span></p>
+  <h2 style="font-size:20px">음을 눌러 들어 보기</h2>
+  <div id="regs"></div>
+  <p id="keynote">단추 아래의 점은 그 음에서 청이 얼마나 쉽게 우는지를 나타냅니다. 점 세 개는 청울림 활용도 1(쉽게 힘 있는 청소리가 나는 음)이고, 점이 적을수록 청이 잘 울지 않습니다. 글자판에서는 음에 초점을 두고 스페이스를 누르고 있으면 소리가 나고, 좌우 화살표로 옆 음으로 옮깁니다.</p>
+</div></section>
+
+<style>
+#ctl .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 28px;margin-top:18px}
+.knob{display:grid;gap:4px}.knob label{display:flex;justify-content:space-between;gap:10px;font-weight:700}.knob output{font-weight:500;color:var(--L);font-variant-numeric:tabular-nums;text-align:right}
+.knob input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--L)}
+.knob .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.knob p{font-size:14px;color:var(--mute)}
+#toggles{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;align-items:center}
+#toggles label{display:inline-flex;align-items:center;gap:8px;min-height:44px}#toggles input{width:20px;height:20px;accent-color:var(--L)}
+#reset{min-height:44px;padding:0 16px;border:1.5px solid var(--line);font-weight:500}
+@media(max-width:900px){#ctl .grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){#ctl .grid{grid-template-columns:1fr}}
+</style>
+<section id="ctl" class="band"><div class="in">
+  <h2>소리 고르기</h2>
+  <p class="sub">값을 바꾸면 위의 배음 그림이 바로 바뀌고, 나고 있는 소리에도 곧바로 들어갑니다.</p>
+  <div class="grid">
+    <div class="knob"><label for="k-cheong">청의 느슨한 정도<output id="o-cheong" for="k-cheong">길든 청</output></label><input id="k-cheong" type="range" min="0" max="1" step="0.01" value="0.5"><div class="ends"><span>막음</span><span>얇고 느슨함</span></div><p>느슨할수록 청소리가 커지고, 청이 잘 울지 않는 음에서도 청이 웁니다.</p></div>
+    <div class="knob"><label for="k-vel">숨 세기<output id="o-vel" for="k-vel">보통</output></label><input id="k-vel" type="range" min="0.4" max="1.2" step="0.01" value="0.8"><div class="ends"><span>여리게</span><span>세게</span></div><p>세게 불면 소리가 밝아지고, 청이 더 크게 웁니다.</p></div>
+    <div class="knob"><label for="k-breath">숨소리<output id="o-breath" for="k-breath">보통</output></label><input id="k-breath" type="range" min="0" max="1" step="0.01" value="0.5"><div class="ends"><span>없음</span><span>많이</span></div><p>취구에서 나는 바람 소리입니다. 저취에서 가장 큽니다.</p></div>
+    <div class="knob"><label for="k-vibrato">농음<output id="o-vibrato" for="k-vibrato">±11센트</output></label><input id="k-vibrato" type="range" min="0" max="1" step="0.01" value="0.3"><div class="ends"><span>곧게</span><span>깊게</span></div><p>음을 길게 끌면 0.5초쯤 뒤부터 느리게 떨기 시작해 빨라집니다.</p></div>
+    <div class="knob"><label for="k-reverb">방 울림<output id="o-reverb" for="k-reverb">조금</output></label><input id="k-reverb" type="range" min="0" max="1" step="0.01" value="0.35"><div class="ends"><span>없음</span><span>큰 방</span></div><p>울림 시간 1.5초의 방입니다. 처음 값에서는 울림이 원래 소리보다 20dB쯤 작습니다. 앱에서 따로 울림을 넣는다면 0으로 둡니다.</p></div>
+    <div class="knob"><label for="k-a4">기준음 A4<output id="o-a4" for="k-a4">440Hz · 황종 311.1Hz</output></label><input id="k-a4" type="range" min="430" max="450" step="1" value="440"><div class="ends"><span>430Hz</span><span>450Hz</span></div><p>30음을 12평균율로 냅니다. 합주할 악기에 맞춰 옮깁니다.</p></div>
+  </div>
+  <div id="toggles">
+    <label><input id="k-tone" type="checkbox" checked>관 소리</label>
+    <label><input id="k-human" type="checkbox" checked>숨과 음높이의 잔 흔들림</label>
+    <button id="reset" type="button">처음 값으로</button>
+  </div>
+  <p class="sub">관 소리를 끄면 청이 내는 소리와 숨소리만 남아, 청이 무엇을 보태는지 따로 들을 수 있습니다.</p>
+</div></section>
+</div>
+
+<style>
+#demo .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#demo .row button{min-height:48px;padding:0 18px;background:var(--jade);color:var(--pale);font-weight:500;text-align:left}
+#demo .row button small{display:block;font-size:13px;font-weight:400;color:#b9d2cb;line-height:1.2;margin-top:-2px}
+#demo .row button[aria-pressed=true]{background:var(--gold);color:#2b1c06}#demo .row button[aria-pressed=true] small{color:#5a4215}
+#demo #stop{background:none;color:var(--ink);border:1.5px solid var(--line)}
+</style>
+<section id="demo" class="band softb"><div class="in">
+  <h2>가락으로 들어 보기</h2>
+  <p class="sub">끊어 불 때와 이어 불 때의 차이, 취법에 따른 음색 차이를 들을 수 있습니다. 세 번째 가락은 이 화면을 위해 새로 지은 것이고, 전해 오는 곡이 아닙니다.</p>
+  <div class="row">
+    <button type="button" data-demo="all" aria-pressed="false">30음 차례로<small>배임에서 중청황까지 끊어 불기</small></button>
+    <button type="button" data-demo="reg" aria-pressed="false">세 취법 견주기<small>임과 황을 저취, 평취, 역취로</small></button>
+    <button type="button" data-demo="tune" aria-pressed="false">지어낸 가락<small>황종 평조의 다섯 음, 이어 불기</small></button>
+    <button type="button" id="stop">멈춤</button>
+  </div>
+</div></section>
+
+<style>
+#ask fieldset{border:0;margin:0;padding:0}#ask legend{padding:0;font-weight:700}#ask legend small{font-weight:400;color:var(--mute);font-size:14px;margin-left:6px}
+#qs{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 36px;margin-top:20px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opts label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;position:relative}
+.opts input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opts label:has(input:checked){background:var(--jade);border-color:var(--jade);color:var(--pale);font-weight:500}
+.opts label:has(input:focus-visible){outline:3px solid #ffd166;outline-offset:2px}
+#ask .note{display:grid;gap:6px;margin-top:20px;max-width:760px}#ask .note label{font-weight:700}
+#q-note{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical;width:100%}
+#ask .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+#copy{min-height:48px;padding:0 22px;background:var(--L);color:var(--bg);font-weight:700}
+#copied{color:var(--L);font-weight:500}
+#copytext{display:block;width:100%;max-width:760px;margin-top:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:inherit;background:var(--soft);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+#copytext[hidden]{display:none}
+@media(max-width:760px){#qs{grid-template-columns:1fr}}
+</style>
+<section id="ask" class="band"><div class="in">
+  <h2>들어 보고 알려 주세요</h2>
+  <p class="sub">이 소리는 숫자로만 맞췄습니다. 들으신 대로 고른 뒤 '답 복사하기'를 눌러 대화에 붙여 주세요. 답과 함께 위에서 고른 값도 같이 복사됩니다.</p>
+  <div id="qs">
+    <fieldset><legend>역취의 청소리 크기<small>청임에서 청무까지</small></legend><div class="opts"><label><input type="radio" name="q1" id="q1a" value="작다">작다</label><label><input type="radio" name="q1" id="q1b" value="알맞다">알맞다</label><label><input type="radio" name="q1" id="q1c" value="크다">크다</label></div></fieldset>
+    <fieldset><legend>청소리의 음색</legend><div class="opts"><label><input type="radio" name="q2" id="q2a" value="둔하다">둔하다</label><label><input type="radio" name="q2" id="q2b" value="알맞다">알맞다</label><label><input type="radio" name="q2" id="q2c" value="날카롭다">날카롭다</label></div></fieldset>
+    <fieldset><legend>저취의 소리<small>배임에서 유까지</small></legend><div class="opts"><label><input type="radio" name="q3" id="q3a" value="어둡다">어둡다</label><label><input type="radio" name="q3" id="q3b" value="알맞다">알맞다</label><label><input type="radio" name="q3" id="q3c" value="밝다">밝다</label></div></fieldset>
+    <fieldset><legend>숨소리의 양</legend><div class="opts"><label><input type="radio" name="q4" id="q4a" value="적다">적다</label><label><input type="radio" name="q4" id="q4b" value="알맞다">알맞다</label><label><input type="radio" name="q4" id="q4c" value="많다">많다</label></div></fieldset>
+    <fieldset><legend>음이 시작되는 빠르기</legend><div class="opts"><label><input type="radio" name="q5" id="q5a" value="느리다">느리다</label><label><input type="radio" name="q5" id="q5b" value="알맞다">알맞다</label><label><input type="radio" name="q5" id="q5c" value="빠르다">빠르다</label></div></fieldset>
+    <fieldset><legend>농음의 깊이<small>음을 2초 넘게 끌 때</small></legend><div class="opts"><label><input type="radio" name="q6" id="q6a" value="얕다">얕다</label><label><input type="radio" name="q6" id="q6b" value="알맞다">알맞다</label><label><input type="radio" name="q6" id="q6c" value="깊다">깊다</label></div></fieldset>
+    <fieldset><legend>전체로 듣기에</legend><div class="opts"><label><input type="radio" name="q7" id="q7a" value="대금처럼 들린다">대금처럼 들린다</label><label><input type="radio" name="q7" id="q7b" value="비슷하지만 다르다">비슷하지만 다르다</label><label><input type="radio" name="q7" id="q7c" value="다른 악기 같다">다른 악기 같다</label></div></fieldset>
+  </div>
+  <div class="note"><label for="q-note">실제 대금과 가장 다르게 들리는 점</label><textarea id="q-note" rows="3" placeholder="예: 높은 음이 피리처럼 들린다. 음 끝이 너무 빨리 끊긴다."></textarea></div>
+  <div class="row"><button id="copy" type="button">답 복사하기</button><span id="copied" role="status"></span></div>
+  <textarea id="copytext" rows="12" readonly hidden aria-label="복사할 답"></textarea>
+</div></section>
+
+<style>
+#how .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+#how article{padding:18px 18px 20px;border-radius:12px;background:var(--bg);border-top:4px solid var(--c)}
+#how article p{margin-top:8px;font-size:15px}
+#how .chain{margin-top:22px;padding:16px 18px;border-left:4px solid var(--L);background:var(--bg);border-radius:0 10px 10px 0;max-width:86ch}
+#src{margin:14px 0 0;padding-left:1.2em;max-width:92ch}#src li{margin-top:8px;font-size:15px}#src a{color:var(--L)}
+@media(max-width:900px){#how .cols{grid-template-columns:1fr}}
+</style>
+<section id="how" class="band softb"><div class="in">
+  <h2>소리를 만든 방법</h2>
+  <p class="sub">대금 녹음을 쓰지 않았습니다. 악기에서 소리가 나는 차례를 그대로 따라 세 가지 소리를 따로 계산해 더합니다.</p>
+  <div class="cols">
+    <article style="--c:var(--L)"><h3>관 소리</h3><p>취구에서 분 숨이 관을 울려 내는 소리입니다. 기음과 낮은 배음 몇 개로 이루어지고, 숨이 셀수록 배음이 커집니다. 저취의 낮은 음에서는 둘째 배음이 기음과 비슷한 크기로 나게 했습니다.</p></article>
+    <article style="--c:#c89a3c"><h3>청 소리</h3><p>관 안의 압력이 청을 흔듭니다. 청은 세게 흔들릴수록 뻣뻣해지는 막이어서, 어느 세기를 넘으면 2~7kHz의 높은 배음을 한꺼번에 냅니다. 이 떨림을 음마다, 세기 25단계마다 미리 계산해 엔진에 넣었습니다.</p></article>
+    <article style="--c:var(--R)"><h3>숨소리</h3><p>취구에서 나는 바람 소리입니다. 지금 운지한 관의 울림을 한 번 지나게 해서 음높이가 어렴풋이 실리고, 음의 주기에 맞춰 세기가 흔들립니다. 청의 떨림과는 따로 둡니다.</p></article>
+  </div>
+  <p class="chain">숨 세기가 관의 울림을 만들고, 관의 울림이 청을 흔드는 세기를 정합니다. 그래서 음이 시작될 때 숨소리가 먼저 나고, 관 소리가 차오른 뒤에 청소리가 뒤따라 피어납니다. 숨이 흔들리면 청소리도 함께 흔들립니다.</p>
+  <h3 style="margin-top:28px">근거로 삼은 자료</h3>
+  <ul id="src">
+    <li><b>음마다 청이 우는 정도</b>는 국립국악원 『창작을 위한 국악기 이해와 활용 1』 4장 대금(김정승)의 「정악대금의 청울림 활용도」에서 사실만 옮겼습니다. 30음을 네 단계로 나눈 표입니다. 그림과 악보는 넣지 않았습니다.</li>
+    <li><b>청의 떨림</b>은 막 피리의 막을 더핑 진동자로 다룬 연구를 따랐습니다. 막의 고유 진동수는 2~3kHz이고, 막이 떨면 4~7kHz의 배음이 커지며 홀수 배음이 두드러진다고 합니다. <a href="https://scholars.lib.ntu.edu.tw/bitstreams/b5a90f8b-85e5-4746-8820-78a0a35ea518/download">Tsai·Auhagen, 중국 적의 음고·음역·음색: 적막의 더핑 진동자 모형 (2005)</a></li>
+    <li><b>대금에서 청이 바꾸는 것</b>은 일곱째 배음 위쪽의 크기이고, 숨소리(노이즈)는 청의 떨림과 관계가 없다고 합니다. <a href="https://koreascience.kr/article/JAKO200606140787069.do">대금의 청 울림에 따른 음색 및 노이즈의 변화에 대한 연구 (한국멀티미디어학회논문지, 2006)</a></li>
+    <li><b>저취의 배음</b>은 청이 있는 대금의 낮은 음에서 큰 배음이 기음이 아니라 그 위 배음에 몰린다는 결과를 참고했습니다. <a href="https://m.earticle.net/Article/A229343">고수진·김준, 대금과 플룻의 배음구조에 따른 색청 연구</a></li>
+    <li><b>농음</b>은 단소의 요성을 잰 연구를 참고했습니다. 한 음을 낼 때 초당 3번쯤으로 시작해 빨라지고, 폭은 8~37센트였습니다. 대금을 잰 값은 찾지 못했습니다. <a href="https://koreascience.kr/article/JAKO202335255558621.pdf">방희석, 단소의 비브라토 특성 분석에 대한 연구 (한국음향학회지, 2023)</a></li>
+    <li><b>청공의 자리</b>(취구 가운데에서 173mm)는 양손 운지 3D에 쓴 실측 치수 대금의 값입니다. 다른 조사의 정악대금 치수(165~189mm) 안에 듭니다. <a href="https://koreascience.kr/article/CFKO201125752339304.pdf">박수홍 외, 국악관악기 품질평가를 위한 음고특성분석 (2011)</a></li>
+  </ul>
+</div></section>
+
+<style>
+#num table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}
+#num th,#num td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+#num th{width:13em;font-weight:700}#num td{font-variant-numeric:tabular-nums}
+#num .scroll{overflow-x:auto}
+@media(max-width:560px){#num th{width:7.5em}}
+</style>
+<section id="num" class="band"><div class="in">
+  <h2>잰 값</h2>
+  <p class="sub">귀로 들을 수 없어서, 뽑은 소리를 다시 읽어 숫자로 확인했습니다.</p>
+  <div class="scroll"><table>
+    <tr><th>음높이</th><td>잔 흔들림을 끄면 30음 모두 12평균율에서 0.02센트 안입니다. 켜면 숨처럼 조금씩 움직여서, 1.2초 평균이 음마다 2.5센트 안에 듭니다.</td></tr>
+    <tr><th>섞여 든 소리</th><td>배음이 아닌 성분은 기음보다 86dB 넘게 작습니다(48kHz와 44.1kHz). 음이 시작될 때, 끝날 때, 이어 불 때 딸깍 소리는 찾지 못했습니다.</td></tr>
+    <tr><th>청소리의 크기</th><td>기본값에서 3배음 위 1.5~9kHz의 크기를 기음과 견준 값입니다. 청임(활용도 1) −5dB, 청중(2) −10dB, 임(2) −18dB, 유(2) −19dB, 청황(3) −19dB, 배임(3) −33dB, 청태(4) −37dB.</td></tr>
+    <tr><th>숨소리의 크기</th><td>배음 전체보다 저취는 약 24dB, 평취는 약 28dB, 역취는 약 31dB 작습니다.</td></tr>
+    <tr><th>소리가 차는 시간</th><td>끝 크기의 10%에서 90%까지 저취 84~120ms, 평취 61~76ms, 역취 45~51ms입니다. 청소리는 관 소리보다 3~15ms 늦게 찹니다.</td></tr>
+    <tr><th>들리는 크기</th><td>음마다 크기가 튀지 않도록 엔진의 기준 크기에서 저취 −22, 평취 −20.5, 역취 −19 LUFS로 맞췄습니다. 역취가 저취보다 크게 들리는 차이는 남겼습니다. 이 화면과 따로 뽑은 음원 파일은 기준보다 6dB 크게 냅니다.</td></tr>
+    <tr><th>농음</th><td>초당 약 5번입니다. 폭은 기본값에서 ±12센트, 가장 깊게 하면 ±39센트입니다.</td></tr>
+    <tr><th>브라우저에서</th><td>크로미움에서 엔진이 낸 소리와 미리 계산한 소리를 일곱 음으로 견주었습니다. 여섯 음은 표본 하나까지 같았고, 나머지 한 음의 차이는 봉우리보다 140dB 넘게 작았습니다. 실시간 방식과 대신 쓰는 방식 모두 음높이가 0.3센트 안이었습니다.</td></tr>
+  </table></div>
+</div></section>
+
+<style>
+#use pre{margin:16px 0 0;padding:16px 18px;border-radius:10px;background:var(--deep);color:#d9ebe6;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;word-break:normal;overflow-wrap:normal;tab-size:2}
+#use ul{margin:14px 0 0;padding-left:1.2em;max-width:86ch}#use li{margin-top:6px}
+#use code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);padding:1px 5px;border-radius:4px}
+</style>
+<section id="use" class="band softb"><div class="in">
+  <h2>앱에 넣기</h2>
+  <p class="sub">파일 두 개를 같은 폴더에 두면 됩니다. 음원 파일을 내려받지 않고 그 자리에서 소리를 계산하므로, 음을 원하는 만큼 길게 끌 수 있습니다.</p>
+<pre>import { DaegeumSynth } from './daegeum-synth.js';   // 옆에 daegeum-dsp.js를 함께 둡니다
+
+const synth = new DaegeumSynth();
+
+// 처음 한 번은 사용자가 누른 순간에 start()를 불러야 소리가 켜집니다
+단추.addEventListener('pointerdown', async () =&gt; {
+  await synth.start();
+  synth.noteOn(12);                  // 0~29: 배임부터 중청황까지. 12는 임(B♭4)
+});
+단추.addEventListener('pointerup', () =&gt; synth.noteOff());
+
+synth.noteOn(14, { legato: true });  // 앞 음에 이어 불기
+synth.set({ cheong: 0.7, vibrato: 0 });   // 청을 더 느슨하게, 농음 없이</pre>
+  <ul>
+    <li><code>daegeum-dsp.js</code> 소리를 계산하는 엔진입니다(약 112KB). 구운 청 떨림 값이 들어 있습니다.</li>
+    <li><code>daegeum-synth.js</code> 화면에서 부르는 창구입니다. 실시간 방식을 쓸 수 없는 브라우저에서는 대신 쓰는 방식으로 바꿉니다.</li>
+    <li>미리 뽑은 음원(WAV와 MP3 30음씩)도 따로 만들었습니다. 음원 파일로 넣을 앱에는 그쪽을 씁니다.</li>
+  </ul>
+</div></section>
+
+<style>
+#limit ul{margin:14px 0 0;padding-left:1.2em;max-width:86ch}#limit li{margin-top:8px}
+#foot{padding-block:22px;font-size:14px;color:var(--mute)}
+</style>
+<section id="limit" class="band"><div class="in">
+  <h2>아직 확인하지 못한 것</h2>
+  <ul>
+    <li><b>귀로 들은 음색.</b> 이 소리는 숫자로만 확인했습니다. 실제 대금과 얼마나 닮았는지는 들어 본 분의 판단이 필요합니다.</li>
+    <li><b>실제 대금 녹음과의 비교.</b> 견줄 녹음이 없었습니다. 음마다 한 번씩 분 녹음이 있으면 배음과 청소리의 크기를 그 값에 맞출 수 있습니다.</li>
+    <li><b>청소리의 크기와 청의 고유 진동수.</b> 대금의 청을 직접 잰 자료를 찾지 못해, 막 피리 연구의 값에서 조금 낮춰 정했습니다.</li>
+    <li><b>대금 강사의 확인.</b> 농음의 빠르기와 폭, 취법마다의 숨소리 크기는 연주자마다 다릅니다.</li>
+    <li><b>실제 휴대폰.</b> 컴퓨터의 크로미움에서만 돌려 보았습니다. 아이폰과 안드로이드에서의 소리 지연은 재지 못했습니다.</li>
+  </ul>
+</div></section>
+<footer id="foot" class="band softb"><div class="in">율명 한자는 Noto Serif CJK KR Bold(SIL Open Font License 1.1), 내림표는 DejaVu Sans에서 해당 글자만 뽑았습니다. 운지와 청울림 활용도는 국립국악원 자료에서 사실만 옮겼고, 그 자료의 이용 조건은 공공누리 제4유형입니다.</div></footer>
+
+<script type="module" src="js/page.js"></script>
+</body>
+</html>
